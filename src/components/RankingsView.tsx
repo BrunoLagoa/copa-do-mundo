@@ -243,7 +243,7 @@ function StatStrip({ leader, goalCount, scorerCount }: {
       />
       <StatCard
         icon={<Users size={12} className="text-blue-500" />}
-        label="Artilheiros"
+        label="Artilheiras"
         value={scorerCount}
         sub="marcaram"
       />
@@ -376,7 +376,7 @@ export function RankingsView() {
                 </ScrollPanel>
               ) : (
                 <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-400 dark:border-gray-700 dark:text-gray-500">
-                  O pódio acima reúne todos os artilheiros até agora.
+                  O pódio acima reúne todas as artilheiras até agora.
                 </p>
               )}
             </section>

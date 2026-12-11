@@ -8,17 +8,8 @@ import {
 } from './animate-ui/effects/theme-toggler';
 import { useLiveScores } from '../hooks/useLiveScores';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
-import { FinalCountdown } from './FinalCountdown';
-
-/** Países-sede, exibidos como chips com bandeira. */
-const HOSTS = [
-  { flag: '🇺🇸', name: 'EUA' },
-  { flag: '🇨🇦', name: 'Canadá' },
-  { flag: '🇲🇽', name: 'México' },
-];
-
-/** Fatos do torneio (estáticos) — chips de contexto. */
-const STATS = ['48 seleções', '104 jogos', '16 sedes'];
+import { TournamentCountdown } from './TournamentCountdown';
+import { TOURNAMENT } from '../data/tournament';
 
 export function Header() {
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -89,37 +80,32 @@ export function Header() {
         <div className="mb-3 flex items-center justify-center gap-2.5">
           <span className="h-px w-6 bg-amber-300/50" />
           <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-amber-300 sm:text-xs">
-            FIFA World Cup
+            Futebol feminino · FIFA
           </span>
           <span className="h-px w-6 bg-amber-300/50" />
         </div>
 
         {/* título */}
         <h1 className="text-3xl font-black tracking-tight drop-shadow-sm sm:text-4xl md:text-5xl">
-          Copa do Mundo 2026
+          {TOURNAMENT.name}
         </h1>
 
         {/* período */}
         <p className="mt-2 text-sm font-medium text-green-100/90 sm:text-base">
-          11 de junho – 19 de julho
+          {TOURNAMENT.periodLabel}
         </p>
 
-        {/* chips dos anfitriões */}
+        {/* chip do país-sede */}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-          {HOSTS.map((h) => (
-            <span
-              key={h.name}
-              className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/15"
-            >
-              <span aria-hidden>{h.flag}</span>
-              {h.name}
-            </span>
-          ))}
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-semibold ring-1 ring-white/15">
+            <span aria-hidden>{TOURNAMENT.host.flag}</span>
+            {TOURNAMENT.host.name}
+          </span>
         </div>
 
         {/* estatísticas */}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5">
-          {STATS.map((s) => (
+          {TOURNAMENT.facts.map((s) => (
             <span
               key={s}
               className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-green-100/80 ring-1 ring-white/10"
@@ -129,8 +115,8 @@ export function Header() {
           ))}
         </div>
 
-        {/* contagem regressiva até o apito inicial da final */}
-        <FinalCountdown />
+        {/* contagem regressiva até a abertura (e, depois dela, até a final) */}
+        <TournamentCountdown />
       </div>
 
       {/* linha dourada (acento de campeonato) */}

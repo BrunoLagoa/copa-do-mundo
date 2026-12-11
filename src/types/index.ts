@@ -2,6 +2,8 @@ export interface Team {
   name: string;
   flag: string;
   isHost: boolean;
+  /** Vaga ainda sem seleção definida (ex.: "Repescagem 1"). Não tem página própria. */
+  isPlaceholder?: boolean;
 }
 
 export interface Group {
@@ -17,57 +19,54 @@ export interface BracketMatch {
   id: string;
   teamA: BracketTeam | null;
   teamB: BracketTeam | null;
-  date: string;   // ex: "28 Jun"
-  time: string;   // ex: "16:00" (BRT, derivado de FIXTURES por data+cidade)
-  city: string;   // ex: "Los Angeles"
+  date: string;   // ex: "10 Jul"
+  time: string;   // ex: "16:00" (BRT, derivado de FIXTURES) — '' enquanto a FIFA não divulgar
+  city: string;   // ex: "Fortaleza"
   next: { matchId: string; slot: 'teamA' | 'teamB' } | null;
 }
 
 export interface Round {
-  id: string;    // "ro16" | "qf" | "sf" | "final"
-  label: string; // "Oitavas" | "Quartas" | "Semifinal" | "Final"
+  id: string;    // "ro16" | "qf" | "sf" | "third" | "final"
+  label: string; // "Oitavas" | "Quartas" | "Semifinal" | "3º lugar" | "Final"
   matches: BracketMatch[];
 }
 
-export type GroupId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L';
+export type GroupId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
 
 export type MatchPhase =
   | 'group'
-  | 'round-of-32'
   | 'round-of-16'
   | 'quarter'
   | 'semi'
   | 'third'
   | 'final';
 
-export type PlaceholderKind = 'winner' | 'runner' | 'third';
+export type PlaceholderKind = 'winner' | 'runner';
 
 export interface Placeholder {
   kind: PlaceholderKind;
   group: GroupId;
 }
 
-/** Jogo oficial da Copa do Mundo 2026 (fonte: FIFA, mar/2026). */
+/** Jogo oficial da Copa do Mundo Feminina 2027 (fonte: FIFA + ESPN, dez/2026). */
 export interface Fixture {
-  id: string;            // "M1"..."M104"
+  id: string;            // "M1"..."M64" (numeração oficial da FIFA)
+  espnId: string;        // id do evento na ESPN — chave de casamento com o placar ao vivo
   phase: MatchPhase;
   matchday?: 1 | 2 | 3;  // apenas group
   group?: GroupId;       // apenas group
-  date: string;          // ISO "2026-06-11" (data em BRT, BRT = UTC-3)
-  time: string;          // "HH:MM" em BRT
+  date: string;          // ISO "2027-06-24" (data em BRT, BRT = UTC-3)
+  time: string | null;   // "HH:MM" em BRT — null enquanto a FIFA não divulgar o horário
   city: string;
   venue: string;
-  country: 'México' | 'EUA' | 'Canadá';
   homeTeam: string;      // nome (PT-BR) ou placeholder textual
   awayTeam: string;
-  homeSlug: string;      // slug para /team/... — "TBD" para mata-mata
+  homeSlug: string;      // slug para /team/... — "tbd" quando ainda não definido
   awaySlug: string;
   homeFlag: string;
   awayFlag: string;
-  homePlaceholder?: Placeholder;      // mata-mata
+  homePlaceholder?: Placeholder;      // oitavas: 1º/2º de um grupo
   awayPlaceholder?: Placeholder;
-  homeThirdGroups?: GroupId[];        // ex: 3º de [C,D,F,G,H]
-  awayThirdGroups?: GroupId[];
   homeScore?: number;                 // placar fixo (jogos passados)
   awayScore?: number;
 }

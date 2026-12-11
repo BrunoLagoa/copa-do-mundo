@@ -1,6 +1,8 @@
 import { NavLink } from 'react-router-dom';
+import { HAS_SQUADS } from '../data/teams';
 
-const TABS = [
+/** `squads`: aba que depende das convocações (fica oculta até elas saírem). */
+const ALL_TABS: { to: string; label: string; squads?: boolean }[] = [
   { to: '/grupos',        label: 'Grupos' },
   { to: '/classificacao', label: 'Classificação' },
   { to: '/knockout',      label: 'Eliminatórias' },
@@ -8,11 +10,13 @@ const TABS = [
   { to: '/jogos',         label: 'Jogos' },
   { to: '/team/brasil',   label: '🇧🇷 Brasil' },
   { to: '/noticias',      label: 'Notícias' },
-  { to: '/busca',         label: 'Busca' },
+  { to: '/busca',         label: 'Busca', squads: true },
   { to: '/destaques',     label: 'Destaques' },
-  { to: '/comparar',      label: 'Comparar' },
-  { to: '/minha-selecao', label: 'Minha Seleção' },
+  { to: '/comparar',      label: 'Comparar', squads: true },
+  { to: '/minha-selecao', label: 'Minha Seleção', squads: true },
 ];
+
+const TABS = ALL_TABS.filter((t) => HAS_SQUADS || !t.squads);
 
 export function TabNav() {
   const base =

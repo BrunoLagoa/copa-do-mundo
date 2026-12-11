@@ -1,7 +1,7 @@
 /**
  * Últimas notícias da Copa — direto da ESPN.
  *
- * Fonte: `…/apis/site/v2/sports/soccer/fifa.world/news` (CORS aberto, sem chave).
+ * Fonte: `…/apis/site/v2/sports/soccer/fifa.wwc/news` (CORS aberto, sem chave).
  * 1 único fetch traz as manchetes mais recentes (headline, resumo, imagem,
  * autor, data e link da matéria). Poll de 5min com a aba visível — notícia não
  * muda a cada segundo como placar.
@@ -10,10 +10,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { withEspnLang } from '../utils/espn';
+import { ESPN_SITE, withEspnLang } from '../utils/espn';
 
-const NEWS_URL =
-  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/news';
+const NEWS_URL = `${ESPN_SITE}/news`;
 const POLL_MS = 5 * 60_000;
 
 /** Uma notícia normalizada. */

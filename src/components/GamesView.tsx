@@ -17,12 +17,12 @@ import { useGoalAlerts, type GoalAlertsState } from '../hooks/useGoalAlerts';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
 import { MatchDetailsPanel } from './MatchDetailsPanel';
 import type { MatchPhase } from '../types';
+import { TOURNAMENT } from '../data/tournament';
 
 const ALL_MATCHES = buildMatchList();
 
 const PHASE_BADGE: Record<MatchPhase, { label: string; classes: string }> = {
   group: { label: 'Grupos', classes: 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' },
-  'round-of-32': { label: '32-avos', classes: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
   'round-of-16': { label: 'Oitavas', classes: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200' },
   quarter: { label: 'Quartas', classes: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200' },
   semi: { label: 'Semifinal', classes: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200' },
@@ -30,7 +30,7 @@ const PHASE_BADGE: Record<MatchPhase, { label: string; classes: string }> = {
   final: { label: 'Final', classes: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200' },
 };
 
-const KO_PHASES: MatchPhase[] = ['round-of-32', 'round-of-16', 'quarter', 'semi', 'third', 'final'];
+const KO_PHASES: MatchPhase[] = ['round-of-16', 'quarter', 'semi', 'third', 'final'];
 
 // ─── PhaseBadge ─────────────────────────────────────────────────────────────
 
@@ -166,7 +166,8 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
   // bola já rolou — "Em andamento" enquanto pode estar jogando e "Encerrado"
   // quando claramente acabou — em vez de fingir um jogo que ainda não começou.
   if (status === 'today') {
-    const phase = todayKickoffPhase(match.parsedDate);
+    // Sem horário divulgado não dá para saber se já começou → "Hoje".
+    const phase = time ? todayKickoffPhase(match.parsedDate) : 'upcoming';
     const hasScore = displayHome !== null && displayAway !== null;
     return (
       <div className="flex flex-col items-center gap-1 px-1 shrink-0">
@@ -187,7 +188,9 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
             Em andamento · {time}
           </span>
         ) : (
-          <span className="text-[9px] text-green-600 dark:text-green-400 uppercase tracking-wider font-semibold">Hoje · {time} BRT</span>
+          <span className="text-[9px] text-green-600 dark:text-green-400 uppercase tracking-wider font-semibold">
+            {time ? `Hoje · ${time} BRT` : 'Hoje · horário a definir'}
+          </span>
         )}
         <span className="text-[9px] text-gray-400 dark:text-gray-500 mt-0.5">{date}</span>
       </div>
@@ -197,8 +200,20 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
   // Jogo futuro
   return (
     <div className="flex flex-col items-center gap-0.5 px-2 shrink-0">
-      <span className="text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{time}</span>
-      <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">BRT</span>
+      {time ? (
+        <>
+          <span className="text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{time}</span>
+          <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">BRT</span>
+        </>
+      ) : (
+        <span
+          className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          title="Horário ainda não divulgado pela FIFA"
+        >
+          Horário
+          <br />a definir
+        </span>
+      )}
       <span className="text-[10px] font-bold text-gray-300 dark:text-gray-600 mt-0.5">— × —</span>
       <span className="text-[9px] text-gray-400 dark:text-gray-500">{date}</span>
     </div>
@@ -644,8 +659,8 @@ export function GamesView() {
         </div>
         <AddToCalendarButton
           fixtures={FIXTURES.filter((f) => isFixtureToday(f) || isFixtureFuture(f))}
-          calName="Copa do Mundo 2026"
-          filename="copa2026-jogos"
+          calName={TOURNAMENT.name}
+          filename={`${TOURNAMENT.storagePrefix}-jogos`}
           label="Próximos na agenda"
           className="w-full shrink-0 justify-center sm:w-auto sm:justify-start"
         />

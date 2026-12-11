@@ -1,10 +1,11 @@
 /**
- * Service worker mínimo do Copa 2026 — habilita instalação (PWA) e um shell
+ * Service worker mínimo da Copa Feminina 2027 — habilita instalação (PWA) e um shell
  * offline básico. Estratégia network-first só para mesmo-origem (os assets do
  * app); chamadas externas (ESPN) sempre vão direto à rede, nunca são cacheadas.
  */
 
-const CACHE = 'copa2026-shell-v1';
+// Nome novo a cada torneio: o `activate` apaga os caches antigos (shell de 2026).
+const CACHE = 'copa2027f-shell-v1';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

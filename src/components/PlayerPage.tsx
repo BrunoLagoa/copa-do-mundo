@@ -9,6 +9,7 @@ import {
   playerAvatarUrl,
 } from '../utils/playerStats';
 import { PLAYER_PHOTOS } from '../data/playerPhotos';
+import { TOURNAMENT } from '../data/tournament';
 
 interface LocationState {
   player?: Player;
@@ -175,7 +176,7 @@ export function PlayerPage() {
           {/* Team info */}
           <div className="flex items-center gap-2 mt-3">
             <span className="text-2xl">{teamFlag}</span>
-            <span className="text-white/70 text-sm">{team.team.name} · Copa 2026</span>
+            <span className="text-white/70 text-sm">{team.team.name} · {TOURNAMENT.shortName}</span>
           </div>
         </div>
 

@@ -34,7 +34,7 @@ export function KnockoutView() {
   const { available, byMatchId, liveCount, lastUpdated, error } = useKnockoutBracket();
 
   // Monta o quadro efetivo: injeta as seleções da ESPN e propaga os vencedores
-  // reais rodada a rodada (ro32 → final). A ESPN é a fonte da verdade — por isso
+  // reais rodada a rodada (oitavas → final). A ESPN é a fonte da verdade — por isso
   // re-injetamos os times dela a cada passo, sobrepondo a propagação interna.
   const { displayRounds, allWinners } = useMemo(() => {
     let rounds = overlayTeams(ROUNDS, byMatchId);

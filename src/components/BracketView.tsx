@@ -3,16 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { Check, Share2, Trash2, RefreshCw } from 'lucide-react';
 import type { BracketTeam, BracketMatch, Round } from '../types';
 import { ROUNDS } from '../data/bracket';
-import { RoundColumn } from './RoundColumn';
+import { BracketBoard } from './BracketBoard';
 import { MatchCard } from './MatchCard';
-import {
-  collectDependents,
-  deriveRounds,
-  overlayTeams,
-  buildBracketColumns,
-  COLUMN_LAYOUT_PRESETS,
-  COLUMN_MATCH_OFFSETS,
-} from '../utils/bracketUtils';
+import { collectDependents, deriveRounds, overlayTeams } from '../utils/bracketUtils';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { encodeState, decodeState } from '../utils/shareState';
@@ -68,7 +61,7 @@ export function BracketView() {
   // Quadro efetivo: base = times reais da ESPN; propaga vencedores (palpite +
   // resultado real) rodada a rodada. A propagação SOBREPÕE a base da ESPN nos
   // slots futuros — por isso o palpite do usuário "manda" daí pra frente.
-  const { displayColumns, winners, matchIndex, thirdMatch } = useMemo(() => {
+  const { bracketRounds, winners, matchIndex, thirdMatch } = useMemo(() => {
     const base = overlayTeams(ROUNDS, byMatchId);
     let rounds: Round[] = base;
     let w: Record<string, BracketTeam> = {};
@@ -101,7 +94,14 @@ export function BracketView() {
       const bronze = pickWinner(third, byMatchId['third-1'], picks);
       if (bronze) w = { ...w, 'third-1': bronze };
     }
-    return { displayColumns: buildBracketColumns(rounds), winners: w, matchIndex: index, thirdMatch: third };
+    // A disputa do 3º lugar não tem "próxima rodada": sai do quadro e é
+    // renderizada à parte, ancorada abaixo da final.
+    return {
+      bracketRounds: rounds.filter((r) => r.id !== 'third'),
+      winners: w,
+      matchIndex: index,
+      thirdMatch: third,
+    };
   }, [byMatchId, picks]);
 
   const pickCount = Object.keys(picks).length;
@@ -191,41 +191,37 @@ export function BracketView() {
           )}
         </div>
       </div>
-      <div className="overflow-x-auto pb-2">
-        <div className="flex gap-3 w-max mx-auto">
-          {displayColumns.map((round, index) => (
-            <RoundColumn
-              key={round.id}
-              round={round}
-              winners={winners}
-              onSelectWinner={handleSelectWinner}
-              topOffsetClassName={COLUMN_LAYOUT_PRESETS[index]?.topOffset}
-              matchesGapClassName={COLUMN_LAYOUT_PRESETS[index]?.gap}
-              matchOffsetClassNames={[...(COLUMN_MATCH_OFFSETS[index] ?? [])]}
-              footer={
-                round.id === 'final-center' && thirdMatch ? (
-                  <div className="mt-4 flex flex-col items-center gap-2">
-                    <div className="flex flex-col items-center gap-0.5 text-center">
-                      <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
-                        <span aria-hidden>🥉</span> Disputa do 3º lugar
-                      </h3>
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                        Perdedores das semifinais
-                      </p>
-                    </div>
-                    <MatchCard
-                      match={thirdMatch}
-                      winnerTeam={winners['third-1'] ?? null}
-                      onSelectWinner={(team) => handleSelectWinner('third-1', team)}
-                      isThird
-                    />
-                  </div>
-                ) : undefined
-              }
-            />
-          ))}
-        </div>
-      </div>
+      <BracketBoard
+        rounds={bracketRounds}
+        renderMatch={(match, isFinal) => (
+          <MatchCard
+            match={match}
+            winnerTeam={winners[match.id] ?? null}
+            onSelectWinner={(team) => handleSelectWinner(match.id, team)}
+            isFinal={isFinal}
+          />
+        )}
+        finalExtra={
+          thirdMatch && (
+            <div className="flex flex-col items-center gap-2">
+              <div className="flex flex-col items-center gap-0.5 text-center">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  <span aria-hidden>🥉</span> Disputa do 3º lugar
+                </h3>
+                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                  Perdedores das semifinais
+                </p>
+              </div>
+              <MatchCard
+                match={thirdMatch}
+                winnerTeam={winners['third-1'] ?? null}
+                onSelectWinner={(team) => handleSelectWinner('third-1', team)}
+                isThird
+              />
+            </div>
+          )
+        }
+      />
     </section>
   );
 }

@@ -1,8 +1,8 @@
 /**
  * Classificação dos grupos — oficial e ao vivo, direto da ESPN.
  *
- * Fonte: `…/apis/v2/sports/soccer/fifa.world/standings` (CORS aberto, sem chave).
- * 1 único fetch traz os 12 grupos (A–L) com P/J/V/E/D, gols pró/contra, saldo,
+ * Fonte: `…/apis/v2/sports/soccer/fifa.wwc/standings` (CORS aberto, sem chave).
+ * 1 único fetch traz os 8 grupos (A–H) com P/J/V/E/D, gols pró/contra, saldo,
  * posição (rank) e flag `advanced` (classificado). Poll de 60s com aba visível.
  *
  * Cada time da ESPN é casado ao nosso por código FIFA (`team.abbreviation`),
@@ -13,7 +13,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIXTURES } from '../data/matches';
 import { codeForSlug, slugForCode } from '../data/teamCodes';
-import { TEAMS_BY_SLUG } from '../data/teams';
+import { getTeamDetail } from '../data/teams';
+import { isTournamentLive } from '../data/tournament';
+import { ESPN_STANDINGS } from '../utils/espn';
 
 /** Mapa código ESPN → bandeira emoji, derivado dos fixtures locais. */
 const FLAG_BY_CODE: Record<string, string> = {};
@@ -24,8 +26,6 @@ for (const f of FIXTURES) {
   if (aCode && f.awayFlag) FLAG_BY_CODE[aCode] = f.awayFlag;
 }
 
-const STANDINGS_URL =
-  'https://site.api.espn.com/apis/v2/sports/soccer/fifa.world/standings';
 const POLL_MS = 60_000;
 
 /** Uma linha da tabela de um grupo. */
@@ -66,7 +66,7 @@ function stat(stats: any[], name: string): number {
 function mapRow(entry: any): StandingRow {
   const code: string = entry?.team?.abbreviation ?? '';
   const slug = code ? slugForCode(code) : null;
-  const local = slug ? TEAMS_BY_SLUG[slug] : null;
+  const local = slug ? getTeamDetail(slug) : null;
   const stats: any[] = entry?.stats ?? [];
   return {
     code,
@@ -120,7 +120,7 @@ export function useStandings(): StandingsState {
     try {
       // SEM lang=pt: localizaria `team.abbreviation` e quebraria o casamento por
       // código FIFA (nomes/bandeiras vêm do nosso data local).
-      const res = await fetch(STANDINGS_URL, { signal: ctrl.signal, cache: 'no-store' });
+      const res = await fetch(ESPN_STANDINGS, { signal: ctrl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const parsed = parseStandings(await res.json());
       setByGroup(parsed);
@@ -137,7 +137,8 @@ export function useStandings(): StandingsState {
   useEffect(() => {
     const initial = setTimeout(() => void fetchStandings(), 0);
     const tick = () => {
-      if (document.visibilityState === 'visible') void fetchStandings();
+      // Fora do período do torneio a tabela não muda → sem polling.
+      if (document.visibilityState === 'visible' && isTournamentLive()) void fetchStandings();
     };
     const timer = setInterval(tick, POLL_MS);
     document.addEventListener('visibilitychange', tick);
