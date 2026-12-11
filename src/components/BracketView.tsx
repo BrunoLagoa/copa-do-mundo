@@ -4,6 +4,7 @@ import { Check, Share2, Trash2, RefreshCw } from 'lucide-react';
 import type { BracketTeam, BracketMatch, Round } from '../types';
 import { ROUNDS } from '../data/bracket';
 import { BracketBoard } from './BracketBoard';
+import { BracketModeSwitch } from './BracketModeSwitch';
 import { MatchCard } from './MatchCard';
 import { collectDependents, deriveRounds, overlayTeams } from '../utils/bracketUtils';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
@@ -171,6 +172,7 @@ export function BracketView() {
 
   return (
     <section className="px-2 md:px-4 py-4 md:py-5">
+      <BracketModeSwitch />
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         {awaitingGroups ? (
           <div className="flex-1 min-w-[12rem] text-sm text-amber-900 bg-amber-50 border border-amber-200 dark:text-amber-100 dark:bg-amber-900/30 dark:border-amber-800 rounded-lg px-3 py-2">

@@ -1,15 +1,15 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { GROUPS } from './data/groups';
 import { HAS_SQUADS } from './data/teams';
 import { Header } from './components/Header';
 import { GroupGrid } from './components/GroupGrid';
-import { TabNav } from './components/TabNav';
+import { BottomNav, TabNav } from './components/TabNav';
 import { GoalAlertsWatcher } from './components/GoalAlertsWatcher';
+import { routeMeta } from './data/routeMeta';
 
 // Rotas carregadas sob demanda (code-splitting) → bundle inicial menor.
-const StandingsView = lazy(() => import('./components/StandingsView').then((m) => ({ default: m.StandingsView })));
 const BracketView = lazy(() => import('./components/BracketView').then((m) => ({ default: m.BracketView })));
 const KnockoutView = lazy(() => import('./components/KnockoutView').then((m) => ({ default: m.KnockoutView })));
 const TeamPage = lazy(() => import('./components/TeamPage').then((m) => ({ default: m.TeamPage })));
@@ -69,9 +69,29 @@ function SearchBar({ query, onChange }: { query: string; onChange: (v: string) =
   );
 }
 
+/** Título e descrição da aba acompanham a rota (as páginas do build já vêm com eles). */
+function useRouteMeta(pathname: string) {
+  useEffect(() => {
+    const meta = routeMeta(pathname);
+    document.title = meta.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+  }, [pathname]);
+}
+
+function SiteFooter() {
+  return (
+    <footer className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-center text-xs text-gray-500 dark:text-gray-400 sm:px-6">
+      <p>
+        Site não oficial, sem vínculo com a FIFA. Dados ao vivo: ESPN. Horários de Brasília.
+      </p>
+    </footer>
+  );
+}
+
 function AppRoutes() {
   const [query, setQuery] = useState('');
   const location = useLocation();
+  useRouteMeta(location.pathname);
   const isHome = location.pathname === '/' || location.pathname === '/grupos';
   const isBracket = location.pathname === '/bracket' || location.pathname === '/knockout';
 
@@ -91,7 +111,7 @@ function AppRoutes() {
           <Routes>
             <Route path="/" element={<Navigate to="grupos" replace />} />
             <Route path="/grupos" element={<GroupGrid groups={filteredGroups} />} />
-            <Route path="/classificacao" element={<StandingsView />} />
+            <Route path="/classificacao" element={<Navigate to="/grupos" replace />} />
             <Route path="/bracket" element={<BracketView />} />
             <Route path="/knockout" element={<KnockoutView />} />
             <Route path="/jogos" element={<GamesView />} />
@@ -111,7 +131,7 @@ function AppRoutes() {
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 pb-[calc(3.5rem+env(safe-area-inset-bottom))] dark:bg-gray-900 md:pb-0">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-green-800 focus:shadow-lg"
@@ -122,6 +142,8 @@ function App() {
       <Header />
       <TabNav />
       <AppRoutes />
+      <SiteFooter />
+      <BottomNav />
     </div>
   );
 }

@@ -85,8 +85,17 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 ### Roteamento e deploy
 
 - O base path vive só em `vite.config.ts` (`base: '/copa-do-mundo/'`) e precisa bater com o nome do repo. O `BrowserRouter` de `main.tsx` deriva o `basename` de `import.meta.env.BASE_URL`, e `404.html`, `index.html` e o manifest usam caminhos relativos.
-- As rotas são `lazy()` em `src/App.tsx`. Uma rota nova exige o lazy import + `<Route>` e a aba em `components/TabNav.tsx`.
-- No GitHub Pages, o deep link funciona via `public/404.html`, que codifica o path em `?p=/…`, e esse path é restaurado por um script inline em `index.html`.
+- As rotas são `lazy()` em `src/App.tsx`. Uma rota nova exige:
+  - o lazy import e o `<Route>` no `App.tsx`;
+  - o destino em `components/TabNav.tsx` (`PRIMARY` ou `SECONDARY`);
+  - título e descrição em `src/data/routeMeta.ts`.
+- **Navegação:** no desktop, abas no topo (`TabNav`); no celular, barra inferior (`BottomNav`) com Grupos, Jogos, Chave, Brasil e "Mais", que abre um `<dialog>`.
+  - "Grupos" reúne grupos e classificação: `/classificacao` redireciona para `/grupos`.
+  - "Chave" reúne `/knockout` (oficial) e `/bracket` (palpite), com o `BracketModeSwitch`.
+- **SEO e prévias:** o plugin `seoPages` (`vite.config.ts`) gera no build um HTML por rota de `prerenderRoutes()`, em `rota.html` e `rota/index.html`. Cada um tem título, descrição, canonical e Open Graph (`public/og.jpg`, 1200×630). O plugin também gera o `sitemap.xml`.
+  - Assim as rotas respondem 200, em vez de cair no 404.
+  - No navegador, `useRouteMeta` (`App.tsx`) troca o `<title>` a cada rota.
+- No GitHub Pages, as rotas dinâmicas (`/player/…`) ainda dependem do `public/404.html`. Ele codifica o path em `?p=/…`, que um script inline em `index.html` restaura. O mesmo script tira a barra final (`/jogos/` → `/jogos`).
 - Push em `main` dispara `.github/workflows/deploy.yml`, que roda só `npm ci` + `npm run build` (o lint não roda no CI) e publica `dist/` no Pages.
 - `public/sw.js` (PWA) só é registrado em produção. É network-first para assets do mesmo origin e nunca cacheia a ESPN. Troque o nome de `CACHE` quando o shell mudar de torneio.
 

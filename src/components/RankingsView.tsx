@@ -319,7 +319,7 @@ export function RankingsView() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-gray-100">
             <Trophy size={20} className="text-amber-500" />
-            Destaques
+            Artilharia
           </h1>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
             Artilharia e gols do torneio · dados ao vivo da ESPN

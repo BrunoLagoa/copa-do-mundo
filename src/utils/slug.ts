@@ -1,6 +1,6 @@
 /**
  * Converts a team name to a URL-safe slug.
- * Used by TeamRow (Link) and src/data/teams/index.ts (key generation).
+ * Used by GroupGrid/routeMeta (links) and src/data/teams/index.ts (key generation).
  * Must be kept in sync — single source of truth.
  *
  * Examples:

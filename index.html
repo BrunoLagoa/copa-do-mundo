@@ -40,6 +40,13 @@
             basePath + (decoded.p || '') + (decoded.q ? '?' + decoded.q : '') + window.location.hash
           );
         }
+        // Rota servida como pasta (/jogos/ → jogos/index.html): tira a barra final
+        // para o roteador e para o cabeçalho reconhecerem a rota.
+        var path = window.location.pathname;
+        var root = path.split('/').slice(0, 2).join('/') + '/';
+        if (path.length > root.length && path.charAt(path.length - 1) === '/') {
+          window.history.replaceState(null, null, path.replace(/\/+$/, '') + window.location.search + window.location.hash);
+        }
       })();
     </script>
   </head>

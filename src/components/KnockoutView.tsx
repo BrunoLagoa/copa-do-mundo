@@ -4,6 +4,7 @@ import type { BracketTeam, BracketMatch, Round } from '../types';
 import { ROUNDS } from '../data/bracket';
 import { ResultMatchCard } from './ResultMatchCard';
 import { BracketBoard } from './BracketBoard';
+import { BracketModeSwitch } from './BracketModeSwitch';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { deriveRounds, overlayTeams } from '../utils/bracketUtils';
@@ -53,10 +54,11 @@ export function KnockoutView() {
 
   return (
     <section className="px-2 md:px-4 py-4 md:py-5">
+      <BracketModeSwitch />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <p className="text-xs text-blue-700 bg-blue-50 border border-blue-200 dark:text-blue-200 dark:bg-blue-900/30 dark:border-blue-800 rounded-lg px-3 py-2 flex-1 min-w-[12rem]">
-          ⚽ Quadro oficial — confrontos, placares e classificados atualizados ao vivo.
-          O vencedor avança automaticamente.
+          Quadro oficial: confrontos, placares e classificadas atualizados ao vivo.
+          Quem vence avança automaticamente.
         </p>
         <span className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 shrink-0">
           {error && !available ? (
