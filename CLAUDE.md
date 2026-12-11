@@ -54,9 +54,14 @@ Ali também ficam os helpers `todayBRT()`, `isTournamentLive()` (liga o polling)
    - `bracket.ts` → `ROUNDS` (`ro16-1`…`final-1`, mais `third-1`) é **derivado** de `FIXTURES`. A ordem em `ROUND_LAYOUT` define os pares: oitavas 1+2 → quartas 1. `FIXTURE_TO_BRACKET_ID` também é derivado.
    - `teams/index.ts`: `CURATED` (elencos locais) está vazio até as convocações. `HAS_SQUADS` liga as telas de jogadoras: Busca, Comparar, Minha Seleção e perfil de jogadora. Sem elenco, `App.tsx` mostra "Em breve" e o `TabNav` esconde as abas. `getTeamDetail` cai num esqueleto derivado de `groups.ts`, que exclui as vagas da repescagem.
 2. **Ao vivo (`src/hooks/use*.ts`)**:
-   - Cada hook busca a ESPN (CORS aberto, sem chave), normaliza a resposta e faz polling que pausa com a aba oculta e fora do período do torneio.
-   - Em caso de falha, expõe `available: false` e a UI volta aos dados locais.
-   - O scoreboard da temporada vem em **uma** chamada: `?dates=2027&limit=100`. O filtro por intervalo `AAAAMMDD-AAAAMMDD` responde 400.
+   - O **scoreboard** é um store de módulo único (`hooks/useScoreboard.ts`, via `useSyncExternalStore`). `useLiveScores`, `useKnockoutBracket` e `useTournamentLeaders` só derivam dados dos eventos crus dele. Nunca faça `fetch` do scoreboard num hook. O store faz uma requisição para o app inteiro:
+     - na carga, a temporada (`?dates=2027&limit=100`);
+     - durante o torneio, o dia de hoje a cada 5 s com jogo ao vivo e 60 s sem, e a temporada de novo a cada 3 min;
+     - o polling pausa com a aba oculta e não roda fora do período do torneio.
+   - Os demais endpoints (standings, schedule, summary, core team, news) passam por `utils/fetchJson.ts`, que deduplica pedidos simultâneos e guarda cache curto por URL (`maxAgeMs`). Não use `fetch` direto nos hooks.
+   - Em caso de falha, o hook expõe `available: false` e a UI volta aos dados locais.
+   - O filtro por intervalo `AAAAMMDD-AAAAMMDD` responde 400; use `?dates=2027`.
+   - Alertas de gol: o `GoalAlertsWatcher`, montado uma vez em `App.tsx`, observa grupos **e** mata-mata em qualquer rota. A preferência fica em `useGoalAlertsPref` (`hooks/useGoalAlerts.ts`).
 
 ### Casamento ESPN ↔ dados locais
 
@@ -87,8 +92,9 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 
 ### Estado do cliente
 
-- Não há Context nem store global.
-- O `localStorage` usa chaves versionadas `${TOURNAMENT.storagePrefix}:<nome>:v<n>`, sempre com `try/catch` e validação de shape (ver `hooks/useGroupScores.ts`). Os ids de jogo (M1…) se repetem entre torneios, então nunca reaproveite o prefixo.
+- Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`) e a preferência de alertas (`useGoalAlerts`).
+- O `localStorage` usa chaves versionadas `${TOURNAMENT.storagePrefix}:<nome>:v<n>`, sempre com `try/catch` e validação de shape (ver `utils/myTeamStorage.ts`).
+- O app só mostra placar real: o da ESPN ou o fixo de `matches.ts`. A edição manual de placar foi removida, e nada digitado pelo usuário pode aparecer como resultado oficial. Os ids de jogo (M1…) se repetem entre torneios, então nunca reaproveite o prefixo.
 - O palpite do Simulador (`BracketView`) vai para a URL em `?b=` (base64url, `utils/shareState.ts`). O reset em cascata usa BFS sobre `next` (`utils/bracketUtils.ts`).
 - Eliminatórias e Simulador usam o mesmo `BracketBoard`, que se alinha sozinho, sem offsets fixos. A disputa do 3º lugar vai em `finalExtra`.
 
@@ -96,6 +102,14 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 
 - `next-themes` com `attribute="class"`, `defaultTheme="light"` e `enableSystem={false}`. O toggle é binário light↔dark. O Tailwind usa `darkMode: 'class'`.
 - Toda cor clara precisa do par `dark:`. Os tokens estão em `src/utils/theme.ts`. Escala padrão: página `gray-50`/`gray-900`, card `white`/`gray-800`, thead `gray-50`/`gray-700`, borda `gray-200`/`gray-700`.
+- **Legibilidade:**
+  - Texto secundário é `text-gray-500 dark:text-gray-400` (≥ 4,5:1). Não use `text-gray-400` sem par escuro nem `dark:text-gray-500` em texto.
+  - O piso é `text-xs` (12 px). Exceções de 10 px só para glifos em bolinhas, eixo de gráfico, unidade da contagem regressiva e selo de vídeo.
+- **Bandeiras:**
+  - Renderize sempre com `<Flag emoji={...} />` (`components/Flag.tsx`, SVGs do `country-flag-icons`), nunca o emoji cru: o Windows não desenha bandeira emoji.
+  - Os dados continuam em emoji. Uma seleção nova precisa entrar no mapa `FLAGS` de `Flag.tsx`.
+  - A única exceção é dentro de `<option>`, que não aceita SVG.
+- **Cabeçalho:** o hero completo só aparece em `/` e `/grupos`; as outras rotas usam a barra compacta (`Header.tsx`, `HERO_PATHS`). As abas (`TabNav`) ficam fixas no topo.
 
 ## Atualizações previstas
 
