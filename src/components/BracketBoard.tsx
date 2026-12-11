@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import type { BracketMatch, Round } from '../types';
 
 /**
- * Chaveamento linear (32-avos → Final) que se auto-alinha.
+ * Chaveamento linear (Oitavas → Final) que se auto-alinha. Usado pelas
+ * Eliminatórias (resultado real) e pelo Simulador (palpite).
  *
  * A ideia: todas as colunas têm a MESMA altura (flex `items-stretch`), e cada
  * rodada divide sua altura em "slots" iguais — um slot por par de confrontos.
@@ -16,7 +17,7 @@ import type { BracketMatch, Round } from '../types';
  */
 
 interface BracketBoardProps {
-  /** As 5 rodadas em ordem: 32-avos, Oitavas, Quartas, Semifinal, Final. */
+  /** As rodadas em ordem: Oitavas, Quartas, Semifinal, Final. */
   rounds: Round[];
   /** Renderiza o card de um confronto. `isFinal` habilita o visual de destaque. */
   renderMatch: (match: BracketMatch, isFinal: boolean) => ReactNode;

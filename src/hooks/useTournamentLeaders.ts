@@ -1,8 +1,8 @@
 /**
  * Destaques do torneio — artilharia e gols recentes, REAIS, direto da ESPN.
  *
- * Fonte: o mesmo `scoreboard` do `useLiveScores`, baixado para o range inteiro
- * do torneio (1 request). Cada partida traz `competitions[].details[]` com os
+ * Fonte: o mesmo `scoreboard` do `useLiveScores`, baixado para a temporada
+ * inteira (`?dates=2027`, 1 request). Cada partida traz `competitions[].details[]` com os
  * lances de gol (`scoringPlay`), o autor (`athletesInvolved`) e o time. A partir
  * disso agregamos:
  *   - Artilharia: gols por jogador (exclui gols-contra), com nº de pênaltis;
@@ -16,12 +16,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIXTURES } from '../data/matches';
 import { slugForCode } from '../data/teamCodes';
-import { TEAMS_BY_SLUG } from '../data/teams';
-
-const SCOREBOARD_URL =
-  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard';
-/** Range do torneio inteiro (11 jun – 19 jul 2026). */
-const TOURNAMENT_RANGE = '20260611-20260719';
+import { getTeamDetail } from '../data/teams';
+import { isTournamentLive } from '../data/tournament';
+import { ESPN_SEASON_SCOREBOARD } from '../utils/espn';
 const POLL_MS = 60_000;
 
 /** Mapas slug → bandeira emoji / nome PT-BR, derivados dos fixtures locais. */
@@ -92,7 +89,7 @@ interface TeamRef {
 function teamRef(team: any): TeamRef {
   const code: string | null = team?.abbreviation ?? null;
   const slug = code ? slugForCode(code) : null;
-  const local = slug ? TEAMS_BY_SLUG[slug] : null;
+  const local = slug ? getTeamDetail(slug) : null;
   return {
     code,
     // Nome PT-BR: 1) elenco local, 2) fixtures locais, 3) ESPN (inglês), 4) sigla.
@@ -231,10 +228,7 @@ export function useTournamentLeaders(): TournamentLeadersState {
     try {
       // SEM lang=pt: localizaria `team.abbreviation` e quebraria o casamento por
       // código FIFA. Nomes/escudos vêm do nosso data local.
-      const res = await fetch(`${SCOREBOARD_URL}?dates=${TOURNAMENT_RANGE}`, {
-        signal: ctrl.signal,
-        cache: 'no-store',
-      });
+      const res = await fetch(ESPN_SEASON_SCOREBOARD, { signal: ctrl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { scorers, recentGoals } = parse(await res.json());
       setScorers(scorers);
@@ -252,7 +246,8 @@ export function useTournamentLeaders(): TournamentLeadersState {
   useEffect(() => {
     const initial = setTimeout(() => void fetchLeaders(), 0);
     const tick = () => {
-      if (document.visibilityState === 'visible') void fetchLeaders();
+      // Fora do período do torneio não surgem gols novos → sem polling.
+      if (document.visibilityState === 'visible' && isTournamentLive()) void fetchLeaders();
     };
     const timer = setInterval(tick, POLL_MS);
     document.addEventListener('visibilitychange', tick);

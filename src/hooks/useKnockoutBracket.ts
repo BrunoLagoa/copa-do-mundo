@@ -2,82 +2,57 @@
  * Chaveamento da fase eliminatória — oficial e ao vivo, direto da ESPN.
  *
  * Por que ESPN: o mesmo scoreboard público que já alimenta os placares ao vivo
- * (CORS aberto, sem chave) JÁ traz os 32 jogos do mata-mata com `season.slug`
- * (round-of-32 … final), as seleções conforme vão sendo definidas, placar,
- * vencedor e pênaltis. Assim o quadro se preenche sozinho — sem edição manual.
+ * (CORS aberto, sem chave) JÁ traz os 16 jogos do mata-mata, as seleções
+ * conforme vão sendo definidas, placar, vencedor e pênaltis. Assim o quadro se
+ * preenche sozinho — sem edição manual.
  *
- * Casamento evento-da-ESPN ↔ confronto local (ro32-1 … final-1): por
- * RODADA + SEDE. A sede é a chave mais estável que a ESPN expõe (não muda
- * conforme as seleções são decididas). Duas sedes se repetem dentro dos 32-avos
- * (Los Angeles, Dallas) → desempata pela data. Times só são considerados
- * "definidos" quando o código FIFA da ESPN casa com uma das 48 seleções; os
- * rótulos provisórios ("2I", "3RD", "RD32"…) caem fora e mantêm o placeholder
- * descritivo do nosso `bracket.ts`.
+ * Casamento evento-da-ESPN ↔ confronto local (ro16-1 … final-1): pelo id do
+ * evento ESPN gravado no fixture (`espnId`, M49…M64). Se a ESPN recriar o
+ * evento, cai em DATA (BRT) + CIDADE-SEDE — no mata-mata nenhuma sede recebe
+ * dois jogos no mesmo dia. Times só são considerados "definidos" quando o
+ * código FIFA da ESPN casa com uma das seleções; rótulos provisórios ("TBD")
+ * mantêm o placeholder descritivo do nosso `bracket.ts`.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BracketTeam } from '../types';
 import { buildLiveScore, type LiveScore } from './useLiveScores';
-import { ROUNDS } from '../data/bracket';
+import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
+import { FIXTURES } from '../data/matches';
 import { slugForCode } from '../data/teamCodes';
 import { getTeamDetail } from '../data/teams';
+import { isTournamentLive } from '../data/tournament';
+import { ESPN_SEASON_SCOREBOARD } from '../utils/espn';
 
-const ESPN_BASE =
-  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard';
-/** Range que cobre todo o mata-mata (28 jun – 19 jul 2026), 1 fetch. */
-const KNOCKOUT_RANGE = '20260628-20260719';
 const POLL_LIVE_MS = 15_000; // com jogo ao vivo
 const POLL_IDLE_MS = 90_000; // sem jogo ao vivo
 
-/** ESPN `season.slug` → id da rodada no nosso `bracket.ts`. */
-const ROUND_BY_SLUG: Record<string, string> = {
-  'round-of-32': 'ro32',
-  'round-of-16': 'ro16',
-  quarterfinals: 'qf',
-  semifinals: 'sf',
-  // A ESPN usa "3rd-place-match" (com dígito). Os "third-*" são aliases
-  // defensivos — não custam nada e cobrem uma eventual troca de grafia.
-  '3rd-place-match': 'third',
-  'third-place-match': 'third',
-  'third-place': 'third',
-  final: 'final',
-};
-
-/** Cidade da ESPN (parte antes da vírgula) → cidade PT-BR do `bracket.ts`. */
-const CITY_TO_PT: Record<string, string> = {
-  Inglewood: 'Los Angeles',
-  Houston: 'Houston',
-  Foxborough: 'Foxborough',
-  Guadalupe: 'Monterrey',
-  Arlington: 'Dallas',
-  'East Rutherford': 'Nova York',
-  'Mexico City': 'Cidade do México',
-  Atlanta: 'Atlanta',
-  Seattle: 'Seattle',
-  'Santa Clara': 'San Francisco',
-  Toronto: 'Toronto',
-  Vancouver: 'Vancouver',
-  'Miami Gardens': 'Miami',
-  'Kansas City': 'Kansas City',
-  Philadelphia: 'Filadélfia',
-};
-
-const MONTHS: Record<string, number> = {
-  Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
-  Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
-};
-
-/** "28 Jun" → 628 (mês*100+dia); usado só para desempatar sede repetida. */
-function bracketDateNum(date: string): number {
-  const [d, mon] = date.split(' ');
-  return (MONTHS[mon] ?? 0) * 100 + (parseInt(d, 10) || 0);
+/** "São Paulo" / "Sao Paulo" → "sao paulo" (a ESPN escreve sem acento). */
+function normCity(city: string): string {
+  return city.split(',')[0].normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 }
 
-/** ISO UTC da ESPN → número mês*100+dia no fuso BRT (UTC-3). */
-function espnDateNum(iso: string): number {
-  const t = new Date(iso).getTime() - 3 * 3600_000;
-  const dt = new Date(t);
-  return (dt.getUTCMonth() + 1) * 100 + dt.getUTCDate();
+/** ISO UTC da ESPN → data no fuso BRT (UTC-3), ex. "2027-07-10". */
+function brtDate(iso: string): string {
+  return new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+}
+
+interface SlotIndex {
+  byEspnId: Map<string, string>;
+  byDateCity: Map<string, string>;
+}
+
+/** Índices id ESPN → slot e data+cidade → slot, a partir dos fixtures do mata-mata. */
+function buildSlotIndex(): SlotIndex {
+  const byEspnId = new Map<string, string>();
+  const byDateCity = new Map<string, string>();
+  for (const f of FIXTURES) {
+    const slotId = FIXTURE_TO_BRACKET_ID[f.id];
+    if (!slotId) continue;
+    byEspnId.set(f.espnId, slotId);
+    byDateCity.set(`${f.date}|${normCity(f.city)}`, slotId);
+  }
+  return { byEspnId, byDateCity };
 }
 
 export type KnockoutState = 'pre' | 'in' | 'post';
@@ -126,56 +101,19 @@ function teamFromCode(code: string | undefined): { team: BracketTeam; slug: stri
   return { team: { name: d.team.name, flag: d.team.flag, isHost: d.team.isHost }, slug };
 }
 
-/** Índice rodada+cidade → confrontos locais (lista, p/ desempate por data). */
-function buildSlotIndex(): Map<string, { id: string; dateNum: number }[]> {
-  const idx = new Map<string, { id: string; dateNum: number }[]>();
-  for (const round of ROUNDS) {
-    for (const m of round.matches) {
-      const key = `${round.id}|${m.city}`;
-      const list = idx.get(key) ?? [];
-      list.push({ id: m.id, dateNum: bracketDateNum(m.date) });
-      idx.set(key, list);
-    }
-  }
-  return idx;
-}
-
-/** Resolve qual slot do bracket corresponde a um evento da ESPN. */
-function matchSlot(
-  slotIndex: Map<string, { id: string; dateNum: number }[]>,
-  roundId: string,
-  ptCity: string,
-  espnNum: number,
-): string | null {
-  const candidates = slotIndex.get(`${roundId}|${ptCity}`);
-  if (!candidates?.length) return null;
-  if (candidates.length === 1) return candidates[0].id;
-  // sede repetida na rodada (LA/Dallas nos 32-avos) → mais próxima pela data.
-  return candidates.reduce((best, c) =>
-    Math.abs(c.dateNum - espnNum) < Math.abs(best.dateNum - espnNum) ? c : best,
-  ).id;
-}
-
-function parseEspn(
-  json: any,
-  slotIndex: Map<string, { id: string; dateNum: number }[]>,
-): Record<string, KnockoutMatchData> {
+function parseEspn(json: any, slotIndex: SlotIndex): Record<string, KnockoutMatchData> {
   const out: Record<string, KnockoutMatchData> = {};
   const events: any[] = Array.isArray(json?.events) ? json.events : [];
 
   for (const e of events) {
-    const roundId = ROUND_BY_SLUG[e?.season?.slug];
-    if (!roundId) continue;
-
     const comp = e?.competitions?.[0];
     const cs: any[] = comp?.competitors ?? [];
     if (cs.length < 2) continue;
 
-    const espnCity: string = comp?.venue?.address?.city ?? '';
-    const ptCity = CITY_TO_PT[espnCity.split(',')[0].trim()];
-    if (!ptCity) continue;
-
-    const slotId = matchSlot(slotIndex, roundId, ptCity, espnDateNum(e.date));
+    // Fase de grupos não casa com nenhum slot e é descartada aqui.
+    const slotId =
+      (e?.id != null ? slotIndex.byEspnId.get(String(e.id)) : undefined) ??
+      slotIndex.byDateCity.get(`${brtDate(e?.date ?? '')}|${normCity(comp?.venue?.address?.city ?? '')}`);
     if (!slotId) continue;
 
     const home = cs.find((c) => c?.homeAway === 'home') ?? cs[0];
@@ -229,10 +167,7 @@ export function useKnockoutBracket(): KnockoutBracketState {
     try {
       // SEM lang=pt: a ESPN localizaria `team.abbreviation` (NED→HOL…) e
       // quebraria o casamento por código FIFA. Nome/bandeira vêm do data local.
-      const res = await fetch(`${ESPN_BASE}?dates=${KNOCKOUT_RANGE}`, {
-        signal: ctrl.signal,
-        cache: 'no-store',
-      });
+      const res = await fetch(ESPN_SEASON_SCOREBOARD, { signal: ctrl.signal, cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const parsed = parseEspn(await res.json(), slotIndex);
       setByMatchId(parsed);
@@ -254,7 +189,8 @@ export function useKnockoutBracket(): KnockoutBracketState {
     let running = false;
 
     const schedulePoll = (hasLive: boolean) => {
-      if (stopped) return;
+      // Fora do período do torneio o quadro não muda → sem polling.
+      if (stopped || !isTournamentLive()) return;
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = setTimeout(() => void tick(), hasLive ? POLL_LIVE_MS : POLL_IDLE_MS);
     };
@@ -281,7 +217,7 @@ export function useKnockoutBracket(): KnockoutBracketState {
     })();
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void tick();
+      if (document.visibilityState === 'visible' && isTournamentLive()) void tick();
     };
     document.addEventListener('visibilitychange', onVisible);
 

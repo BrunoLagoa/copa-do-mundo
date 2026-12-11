@@ -1,22 +1,28 @@
 /**
- * Perfil da seleção, REAL e ao vivo, direto da ESPN (liga `fifa.world`).
+ * Perfil da seleção, REAL e ao vivo, direto da ESPN (liga `fifa.wwc`).
  *
- * Duas chamadas, sem backend e sem chave (CORS aberto, igual aos demais hooks):
- *   - `/teams/{id}`        → recorde no torneio (J/V/E/D, GP/GC, saldo, pontos),
- *                            classificação (`standingSummary`), cores, logo e
- *                            próximo jogo.
- *   - `/teams/{id}/roster` → elenco atual: nº, posição, idade, altura, foto.
+ * Três chamadas, sem backend e sem chave — só endpoints com CORS aberto:
+ *   - core API `/leagues/{liga}/teams/{id}` → cores e escudo;
+ *   - `/standings`                         → recorde no torneio (J/V/E/D, GP/GC,
+ *                                            saldo, pontos) e posição no grupo;
+ *   - `/teams/{id}/roster`                 → elenco: nº, posição, idade, foto.
  *
- * O ID ESPN vem do slug PT-BR via `espnIdForSlug`. Detalhe (recorde/posição) é
- * "ao vivo" → poll de 60s com a aba visível; o elenco muda pouco → busca 1x por
- * seleção. Sem ID/sem rede o estado volta indisponível e a tela cai no elenco
- * projetado local.
+ * ⚠️ O detalhe do site API (`/teams/{id}`) NÃO manda `access-control-allow-origin`
+ * — o browser bloqueia. Por isso cores vêm da core API e o recorde da classificação.
+ * As chamadas são independentes (`allSettled`): uma falha não derruba as outras.
+ *
+ * O ID ESPN vem do slug PT-BR via `espnIdForSlug`. Recorde/posição são "ao vivo"
+ * → poll de 60s com a aba visível durante o torneio; o elenco muda pouco → busca
+ * 1x por seleção, e só a partir do início do torneio (`isEspnRosterTrusted`).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { espnIdForSlug } from '../data/espnTeams';
+import { TOURNAMENT, isEspnRosterTrusted, isTournamentLive } from '../data/tournament';
+import { ESPN_SITE, ESPN_STANDINGS } from '../utils/espn';
 
-const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/teams';
+const ROSTER_BASE = `${ESPN_SITE}/teams`;
+const CORE_TEAMS = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${TOURNAMENT.espnLeague}/teams`;
 const POLL_MS = 60_000;
 
 export type PosGroup = 'GK' | 'DEF' | 'MID' | 'FWD';
@@ -54,22 +60,14 @@ export interface EspnPlayer {
   birthCity: string | null;
 }
 
-export interface NextEvent {
-  date: string;
-  opponentCode: string | null;
-  opponentName: string | null;
-  home: boolean;
-  venue: string | null;
-}
-
 export interface TeamInfo {
   id: string;
   color: string | null;
   altColor: string | null;
   logo: string | null;
+  /** "1º no Grupo A" — só depois do 1º jogo (antes a ordem da ESPN é arbitrária). */
   standingSummary: string | null;
   record: TeamRecord | null;
-  next: NextEvent | null;
 }
 
 export interface TeamProfileState {
@@ -86,8 +84,8 @@ export interface TeamProfileState {
 const POS_GROUP: Record<string, PosGroup> = { G: 'GK', D: 'DEF', M: 'MID', F: 'FWD' };
 const POS_ORDER: Record<PosGroup, number> = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
 
-function parseRecord(team: any): TeamRecord | null {
-  const stats: any[] = team?.record?.items?.[0]?.stats;
+/** stats da ESPN (recorde do time ou linha da classificação) → TeamRecord. */
+function parseRecordStats(stats: any[] | undefined): TeamRecord | null {
   if (!Array.isArray(stats)) return null;
   const get = (n: string): number => Number(stats.find((s) => s?.name === n)?.value ?? 0);
   const played = get('gamesPlayed');
@@ -107,35 +105,35 @@ function parseRecord(team: any): TeamRecord | null {
   };
 }
 
-function parseNext(team: any): NextEvent | null {
-  const e = team?.nextEvent?.[0];
-  const comp = e?.competitions?.[0];
-  if (!e || !comp) return null;
-  const cs: any[] = comp?.competitors ?? [];
-  const me = cs.find((c) => String(c?.team?.id) === String(team?.id));
-  const opp = cs.find((c) => c !== me);
+/** Cores e escudo da core API da ESPN. */
+function parseCoreTeam(team: any): Pick<TeamInfo, 'color' | 'altColor' | 'logo'> {
   return {
-    date: e?.date ?? '',
-    opponentCode: opp?.team?.abbreviation ?? null,
-    opponentName: opp?.team?.displayName ?? null,
-    home: me?.homeAway === 'home',
-    venue: comp?.venue?.fullName ?? null,
-  };
-}
-
-function parseTeam(team: any): TeamInfo {
-  return {
-    id: String(team?.id ?? ''),
     color: team?.color ?? null,
     altColor: team?.alternateColor ?? null,
     logo: team?.logos?.[0]?.href ?? null,
-    standingSummary: team?.standingSummary ?? null,
-    record: parseRecord(team),
-    next: parseNext(team),
   };
 }
 
+/** Linha da seleção na classificação → recorde + "1º no Grupo A". */
+function parseStandingFor(json: any, id: string): Pick<TeamInfo, 'record' | 'standingSummary'> | null {
+  const groups: any[] = Array.isArray(json?.children) ? json.children : [];
+  for (const g of groups) {
+    const entries: any[] = g?.standings?.entries ?? [];
+    const entry = entries.find((e) => String(e?.team?.id) === id);
+    if (!entry) continue;
+    const record = parseRecordStats(entry.stats);
+    const rank = Number(entry.stats?.find((s: any) => s?.name === 'rank')?.value ?? 0);
+    const letter = String(g?.name ?? '').replace(/group/i, '').trim().toUpperCase();
+    const standingSummary = record && record.played > 0 && rank > 0 && letter ? `${rank}º no Grupo ${letter}` : null;
+    return { record, standingSummary };
+  }
+  return null;
+}
+
 function parseRoster(json: any): EspnPlayer[] {
+  // Elenco de outra temporada (a ESPN ainda devolve o da Copa 2023 para várias
+  // seleções) não é a convocação deste torneio → descarta.
+  if (Number(json?.season?.year) !== TOURNAMENT.espnSeason) return [];
   const athletes: any[] = Array.isArray(json?.athletes) ? json.athletes : [];
   const players: EspnPlayer[] = athletes.map((a) => {
     const abbr: string = a?.position?.abbreviation ?? '';
@@ -205,16 +203,38 @@ export function useTeamProfile(slug: string | undefined): TeamProfileState {
       abortRef.current = ctrl;
       setLoading(true);
       try {
-        // SEM lang=pt: localizaria códigos de posição e a abreviação do
-        // adversário, quebrando o agrupamento por posição e o casamento.
-        const reqs = [fetch(`${BASE}/${id}`, { signal: ctrl.signal, cache: 'no-store' })];
-        if (withRoster) reqs.push(fetch(`${BASE}/${id}/roster`, { signal: ctrl.signal, cache: 'no-store' }));
-        const [detailRes, rosterRes] = await Promise.all(reqs);
-        if (!detailRes.ok) throw new Error(`HTTP ${detailRes.status}`);
-        const detail = await detailRes.json();
-        setInfo(parseTeam(detail?.team ?? {}));
-        if (withRoster && rosterRes) {
-          if (rosterRes.ok) setPlayers(parseRoster(await rosterRes.json()));
+        // SEM lang=pt: localizaria códigos de posição e siglas, quebrando o
+        // agrupamento por posição e o casamento por código.
+        const opts = { signal: ctrl.signal, cache: 'no-store' as const };
+        const getJson = async (url: string) => {
+          const res = await fetch(url, opts);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json();
+        };
+        const [teamRes, standingsRes, rosterRes] = await Promise.allSettled([
+          getJson(`${CORE_TEAMS}/${id}`),
+          getJson(ESPN_STANDINGS),
+          withRoster && isEspnRosterTrusted()
+            ? getJson(`${ROSTER_BASE}/${id}/roster`)
+            : Promise.resolve(null),
+        ]);
+        if (ctrl.signal.aborted) return;
+        if (teamRes.status === 'rejected' && standingsRes.status === 'rejected') {
+          throw teamRes.reason;
+        }
+        const brand = teamRes.status === 'fulfilled' ? parseCoreTeam(teamRes.value) : null;
+        const standing = standingsRes.status === 'fulfilled' ? parseStandingFor(standingsRes.value, id) : null;
+        // Mantém o que já havia quando só uma das fontes falha num poll.
+        setInfo((prev) => ({
+          id,
+          color: brand?.color ?? prev?.color ?? null,
+          altColor: brand?.altColor ?? prev?.altColor ?? null,
+          logo: brand?.logo ?? prev?.logo ?? null,
+          standingSummary: standing ? standing.standingSummary : prev?.standingSummary ?? null,
+          record: standing ? standing.record : prev?.record ?? null,
+        }));
+        if (withRoster && rosterRes.status === 'fulfilled' && rosterRes.value) {
+          setPlayers(parseRoster(rosterRes.value));
         }
         setAvailable(true);
         setError(false);
@@ -233,7 +253,8 @@ export function useTeamProfile(slug: string | undefined): TeamProfileState {
 
     const initial = setTimeout(() => void fetchProfile(true), 0);
     const tick = () => {
-      if (document.visibilityState === 'visible') void fetchProfile(false);
+      // Fora do período do torneio recorde/posição não mudam → sem polling.
+      if (document.visibilityState === 'visible' && isTournamentLive()) void fetchProfile(false);
     };
     const timer = setInterval(tick, POLL_MS);
     document.addEventListener('visibilitychange', tick);

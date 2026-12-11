@@ -8,6 +8,20 @@ interface TeamRowProps {
 }
 
 export function TeamRow({ team }: TeamRowProps) {
+  // Vaga da repescagem: ainda sem seleção → sem página, só o rótulo.
+  if (team.isPlaceholder) {
+    return (
+      <li className="border-b border-gray-100 dark:border-gray-700 last:border-0">
+        <div className="flex items-center gap-2 py-1.5" title="Vaga decidida na repescagem intercontinental">
+          <span className="text-xl leading-none opacity-60">{team.flag}</span>
+          <span className="flex-1 text-sm italic text-gray-400 dark:text-gray-500">{team.name}</span>
+          <span className="text-xs bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 px-1.5 py-0.5 rounded font-semibold whitespace-nowrap">
+            A definir
+          </span>
+        </div>
+      </li>
+    );
+  }
   return (
     <li className="border-b border-gray-100 dark:border-gray-700 last:border-0">
       <Link

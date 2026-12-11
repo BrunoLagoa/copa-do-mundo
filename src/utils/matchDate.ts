@@ -1,16 +1,28 @@
 import { FIXTURES } from '../data/matches';
+import { TOURNAMENT, todayBRT } from '../data/tournament';
 import type { Fixture, GroupId, MatchPhase } from '../types';
 
+/** Texto exibido quando a FIFA ainda não divulgou o horário do jogo. */
+export const TIME_TBD_LABEL = 'A definir';
 
-/** ISO "2026-06-11" + "HH:MM" BRT → Date em horário local do browser. */
+/**
+ * ISO "2027-06-24" + "HH:MM" BRT → Date em horário local do browser.
+ * Sem horário divulgado (`time: null`), usa 00:00 BRT do dia — serve só para
+ * ordenar e comparar datas; para exibir, use `fixtureTimeLabel`.
+ */
 export function parseFixtureDateTime(f: Fixture): Date {
   // BRT (UTC-3) → soma 3h para obter UTC, depois Date aplica offset local.
   const [y, m, d] = f.date.split('-').map(Number);
-  const [hh, mm] = f.time.split(':').map(Number);
+  const [hh, mm] = (f.time ?? '00:00').split(':').map(Number);
   return new Date(Date.UTC(y, m - 1, d, hh + 3, mm));
 }
 
-/** Dia no fuso BRT (UTC-3), ex. "2026-06-20" — fronteira de dia estável em
+/** "16:00" ou "A definir" quando o horário ainda não saiu. */
+export function fixtureTimeLabel(f: Pick<Fixture, 'time'>): string {
+  return f.time ?? TIME_TBD_LABEL;
+}
+
+/** Dia no fuso BRT (UTC-3), ex. "2027-06-24" — fronteira de dia estável em
  *  qualquer fuso do browser (sem isso, "hoje" erra fora do horário de Brasília). */
 function brtDay(d: Date): string {
   return new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
@@ -32,11 +44,15 @@ export function isFixtureToday(f: Fixture): boolean {
   return isDateToday(parseFixtureDateTime(f));
 }
 
+/** Ainda vai acontecer. Sem horário divulgado, o jogo conta como futuro até o fim do dia. */
 export function isFixtureFuture(f: Fixture): boolean {
+  if (!f.time) return f.date >= todayBRT();
   return isDateFuture(parseFixtureDateTime(f));
 }
 
+/** Já aconteceu. Sem horário divulgado, só depois que o dia do jogo termina. */
 export function isFixturePast(f: Fixture): boolean {
+  if (!f.time) return f.date < todayBRT();
   return isDatePast(parseFixtureDateTime(f));
 }
 
@@ -58,9 +74,14 @@ export function getNextTeamMatch(slug: string): Fixture | null {
   return getTeamMatches(slug).find(isFixtureFuture) ?? null;
 }
 
-/** A grande final (M104) — fonte do kickoff usado na contagem regressiva. */
+/** A grande final (M64). */
 export function getFinalFixture(): Fixture | null {
   return FIXTURES.find((f) => f.phase === 'final') ?? null;
+}
+
+/** O jogo de abertura (M1) — primeiro jogo do calendário. */
+export function getOpeningFixture(): Fixture | null {
+  return FIXTURES.find((f) => f.id === 'M1') ?? null;
 }
 
 // ─── Agrupamentos ───────────────────────────────────────────────────────────
@@ -91,7 +112,6 @@ export interface PhaseGroup {
 export function getFixturesByPhase(): PhaseGroup[] {
   const labels: Record<MatchPhase, string> = {
     group: 'Fase de Grupos',
-    'round-of-32': '32-avos de final',
     'round-of-16': 'Oitavas de final',
     quarter: 'Quartas de final',
     semi: 'Semifinais',
@@ -100,7 +120,6 @@ export function getFixturesByPhase(): PhaseGroup[] {
   };
   const order: MatchPhase[] = [
     'group',
-    'round-of-32',
     'round-of-16',
     'quarter',
     'semi',
@@ -144,11 +163,11 @@ export interface MatchEntry {
   score: string | null;
   result: 'V' | 'E' | 'D' | null;
   parsedDate: Date;
-  time: string;          // "HH:MM" BRT
-  fullDate: string;      // ISO "2026-06-11"
+  time: string | null;   // "HH:MM" BRT — null enquanto não divulgado
+  fullDate: string;      // ISO "2027-06-24"
   phase: MatchPhase;
   group?: GroupId;       // apenas group
-  country: 'México' | 'EUA' | 'Canadá';
+  country: string;
   isPlaceholder: boolean;
   homeScore?: number;    // placar fixo (presente apenas em jogos passados com score no matches.ts)
   awayScore?: number;
@@ -170,7 +189,6 @@ function phaseLabel(f: Fixture): string {
     return `Grupo ${f.group} — Rodada ${f.matchday}`;
   }
   const labels: Partial<Record<MatchPhase, string>> = {
-    'round-of-32': '32-avos',
     'round-of-16': 'Oitavas',
     quarter: 'Quartas',
     semi: 'Semifinal',
@@ -202,7 +220,7 @@ export function buildMatchList(): MatchEntry[] {
       time: f.time,
       fullDate: f.date,
       phase: f.phase,
-      country: f.country,
+      country: TOURNAMENT.host.name,
       isPlaceholder,
       homeScore: f.homeScore,
       awayScore: f.awayScore,

@@ -2,13 +2,15 @@
  * Hook para persistir placares editáveis pelo usuário (jogos de hoje).
  * Segue a regra client-localstorage-schema: chave versionada, try/catch obrigatório.
  *
- * Chave: copa2026:group-scores:v1
+ * Chave: copa2027f:group-scores:v1 (prefixo do torneio — não herda placares de 2026,
+ * que usavam os mesmos ids M1, M2…)
  * Formato: Record<matchId, { home: number; away: number }>
  */
 
 import { useState, useCallback } from 'react';
+import { TOURNAMENT } from '../data/tournament';
 
-const STORAGE_KEY = 'copa2026:group-scores:v1';
+const STORAGE_KEY = `${TOURNAMENT.storagePrefix}:group-scores:v1`;
 
 export interface MatchScore {
   home: number;

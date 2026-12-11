@@ -11,14 +11,13 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { withEspnLang } from '../utils/espn';
+import { ESPN_SITE, withEspnLang } from '../utils/espn';
 import { translateCommentary } from '../utils/translateCommentary';
 import { slugForCode } from '../data/teamCodes';
 import { ESPN_ID_BY_CODE } from '../data/espnTeams';
-import { TEAMS_BY_SLUG } from '../data/teams';
+import { getTeamDetail } from '../data/teams';
 
-const SUMMARY_BASE =
-  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/summary';
+const SUMMARY_BASE = `${ESPN_SITE}/summary`;
 const REFRESH_MS = 10_000;
 
 export type TimelineKind = 'goal' | 'own-goal' | 'penalty' | 'yellow' | 'red' | 'sub';
@@ -429,7 +428,7 @@ function parseStandings(json: any, homeId: string | null, awayId: string | null)
       const espnId = e?.id != null ? String(e.id) : null;
       const code = espnId ? CODE_BY_ESPN_ID[espnId] : null;
       const slug = code ? slugForCode(code) : null;
-      const local = slug ? TEAMS_BY_SLUG[slug] : null;
+      const local = slug ? getTeamDetail(slug) : null;
       const stats: any[] = e?.stats ?? [];
       const espnName = typeof e?.team === 'string' ? e.team : e?.team?.displayName;
       const row: StandingRow = {

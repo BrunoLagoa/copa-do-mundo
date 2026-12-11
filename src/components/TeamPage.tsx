@@ -10,10 +10,13 @@ import { getTeamDetail } from '../data/teams';
 import type { Fixture, Formation, Player } from '../types';
 import { ALL_FORMATIONS } from '../types';
 import {
+  fixtureTimeLabel,
   getNextTeamMatch,
   getTeamMatches,
-  isDateFuture,
+  isFixtureFuture,
+  parseFixtureDateTime,
 } from '../utils/matchDate';
+import { TOURNAMENT, todayBRT } from '../data/tournament';
 import { useTeamProfile, type EspnPlayer, type PosGroup } from '../hooks/useTeamProfile';
 import { useTeamLineup, type LineupStarter } from '../hooks/useTeamLineup';
 import { useTeamStats } from '../hooks/useTeamStats';
@@ -93,7 +96,6 @@ function formatBirthDate(iso: string | null): string | null {
 const PHASE_LABEL = (g: Fixture): string =>
   g.phase === 'group'
     ? `Grupo ${g.group} · R${g.matchday}`
-    : g.phase === 'round-of-32' ? '32-avos'
     : g.phase === 'round-of-16' ? 'Oitavas'
     : g.phase === 'quarter' ? 'Quartas'
     : g.phase === 'semi' ? 'Semifinal'
@@ -103,21 +105,21 @@ const PHASE_LABEL = (g: Fixture): string =>
 /* ── Modelo unificado de elenco (ESPN ou local) ──────────────────────────── */
 
 const POS_LABEL: Record<PosGroup, string> = {
-  GK: 'Goleiros', DEF: 'Defensores', MID: 'Meio-campistas', FWD: 'Atacantes',
+  GK: 'Goleiras', DEF: 'Defensoras', MID: 'Meio-campistas', FWD: 'Atacantes',
 };
 const POS_LABEL_SING: Record<PosGroup, string> = {
-  GK: 'Goleiro', DEF: 'Defensor', MID: 'Meio-campista', FWD: 'Atacante',
+  GK: 'Goleira', DEF: 'Defensora', MID: 'Meio-campista', FWD: 'Atacante',
 };
 /** Nomes de posição detalhados vindos da ESPN (em inglês) → PT-BR. */
 const POS_NAME_PT: Record<string, string> = {
-  Goalkeeper: 'Goleiro',
-  Defender: 'Defensor',
+  Goalkeeper: 'Goleira',
+  Defender: 'Defensora',
   Midfielder: 'Meio-campista',
   Forward: 'Atacante',
-  'Center Back': 'Zagueiro',
+  'Center Back': 'Zagueira',
   'Full Back': 'Lateral',
-  'Left Back': 'Lateral-esquerdo',
-  'Right Back': 'Lateral-direito',
+  'Left Back': 'Lateral-esquerda',
+  'Right Back': 'Lateral-direita',
   'Defensive Midfielder': 'Volante',
   'Central Midfielder': 'Meia-central',
   'Attacking Midfielder': 'Meia-atacante',
@@ -609,8 +611,17 @@ function NextMatchCallout({ fixture, teamSlug, teamFlag }: { fixture: Fixture; t
           <span className="truncate text-base font-bold">{opponent}</span>
         </div>
         <div className="shrink-0 text-right">
-          <div className="text-lg font-bold tabular-nums">{fixture.time}</div>
-          <div className="text-[10px] uppercase opacity-80">BRT</div>
+          {fixture.time ? (
+            <>
+              <div className="text-lg font-bold tabular-nums">{fixture.time}</div>
+              <div className="text-[10px] uppercase opacity-80">BRT</div>
+            </>
+          ) : (
+            <div className="text-xs font-semibold uppercase leading-tight opacity-90">
+              Horário
+              <br />a definir
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-2 flex items-center gap-3 text-xs opacity-90">
@@ -661,16 +672,12 @@ export function TeamPage() {
         awayFlag: bd.teamB?.flag ?? f.awayFlag,
       });
     }
-    return out.sort(
-      (a, b) =>
-        new Date(`${a.date}T${a.time}:00-03:00`).getTime() -
-        new Date(`${b.date}T${b.time}:00-03:00`).getTime(),
-    );
+    return out.sort((a, b) => parseFixtureDateTime(a).getTime() - parseFixtureDateTime(b).getTime());
   }, [slug, bracketByMatchId]);
 
   // Próximo jogo do mata-mata (hoje ou futuro).
-  const todayBRT = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
-  const nextKoMatch = koMatches.find((f) => f.date >= todayBRT) ?? null;
+  const today = todayBRT();
+  const nextKoMatch = koMatches.find((f) => f.date >= today) ?? null;
 
   const liveMatch = matches.find((m) => getLive(m.id)?.isLive) ?? null;
   // Jogo de mata-mata ao vivo: o useLiveScores não enxerga fixtures com slug
@@ -696,6 +703,8 @@ export function TeamPage() {
   }
 
   const usingEspn = available && players.length > 0;
+  // Recorde só depois do 1º jogo (antes disso a ESPN devolve tudo zerado).
+  const rec = info?.record && info.record.played > 0 ? info.record : null;
 
   // Elenco unificado (ESPN quando disponível; senão, projetado local).
   const squad = useMemo<SquadVM[]>(() => {
@@ -768,7 +777,6 @@ export function TeamPage() {
   const heroBg = colorHex
     ? `linear-gradient(135deg, ${colorHex} 0%, ${darken(colorHex, 0.5)} 100%)`
     : 'linear-gradient(135deg, #15803d 0%, #14532d 100%)';
-  const rec = info?.record ?? null;
 
   function openPlayer(vm: SquadVM) {
     if (vm.source === 'local' && vm.localPlayer) setSelectedLocal(vm.localPlayer);
@@ -830,7 +838,7 @@ export function TeamPage() {
           <Stat label="SG" value={rec.goalDiff > 0 ? `+${rec.goalDiff}` : rec.goalDiff} accent={rec.goalDiff >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'} />
           <Stat label="Pts" value={rec.points} accent="text-gray-900 dark:text-gray-100" />
         </div>
-      ) : loading ? (
+      ) : loading && !info ? (
         <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-[58px] animate-pulse rounded-xl bg-gray-100 dark:bg-gray-800" />
@@ -869,7 +877,20 @@ export function TeamPage() {
         </div>
       )}
 
+      {/* ── CONVOCAÇÃO PENDENTE (sem elenco local nem da ESPN para este torneio) ── */}
+      {squad.length === 0 && !realLineup && (
+        <section className="mt-6 rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center dark:border-gray-600 dark:bg-gray-800">
+          <p className="text-2xl" aria-hidden>📋</p>
+          <h2 className="mt-2 text-base font-bold text-gray-800 dark:text-gray-200">Convocação ainda não divulgada</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-gray-500 dark:text-gray-400">
+            O elenco e a escalação de {team.team.name} aparecem aqui quando a lista para a
+            {' '}{TOURNAMENT.name} for anunciada, perto do torneio.
+          </p>
+        </section>
+      )}
+
       {/* ── FORMAÇÃO ── */}
+      {(squad.length > 0 || realLineup) && (
       <section className="mt-6 rounded-2xl bg-gray-50 p-4 dark:bg-[#121728] sm:p-6">
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
@@ -911,9 +932,10 @@ export function TeamPage() {
         <p className="mt-2 text-center text-xs text-gray-500 dark:text-zinc-500">
           {realLineup
             ? `Titulares do último jogo${lineup?.opponentCode ? ` · vs ${lineup.opponentCode}` : ''} · arraste para reposicionar`
-            : 'Toque num jogador para ver detalhes · arraste para reposicionar'}
+            : 'Toque numa jogadora para ver detalhes · arraste para reposicionar'}
         </p>
       </section>
+      )}
 
       {/* ── ESTATÍSTICAS ── */}
       {stats ? (
@@ -955,6 +977,7 @@ export function TeamPage() {
       ) : null}
 
       {/* ── ELENCO ── */}
+      {squad.length > 0 && (
       <section className="mt-8">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-200">
@@ -987,6 +1010,7 @@ export function TeamPage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* ── JOGOS ── */}
       <section className="mt-8 space-y-6">
@@ -994,8 +1018,8 @@ export function TeamPage() {
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-200">Jogos</h2>
           <AddToCalendarButton
             fixtures={[...matches, ...koMatches]}
-            calName={`${team.team.name} · Copa 2026`}
-            filename={`copa2026-${slug}`}
+            calName={`${team.team.name} · ${TOURNAMENT.shortName}`}
+            filename={`${TOURNAMENT.storagePrefix}-${slug}`}
             label="Adicionar à agenda"
           />
         </div>
@@ -1023,7 +1047,7 @@ export function TeamPage() {
                   played && myScore != null && oppScore != null
                     ? myScore > oppScore ? 'V' : myScore < oppScore ? 'D' : 'E'
                     : null;
-                const future = isDateFuture(new Date(`${g.date}T${g.time}:00-03:00`));
+                const future = isFixtureFuture(g);
                 const resColor =
                   res === 'V' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
                   : res === 'D' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
@@ -1081,7 +1105,7 @@ export function TeamPage() {
                       <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold tabular-nums ${
                         future ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
                       }`}>
-                        {g.time}
+                        {fixtureTimeLabel(g)}
                       </span>
                     )}
                   </div>
@@ -1110,7 +1134,7 @@ export function TeamPage() {
                 const myScore = isHome ? hs : as;
                 const oppScore = isHome ? as : hs;
                 const res = played ? (myScore! > oppScore! ? 'V' : myScore! < oppScore! ? 'D' : 'E') : null;
-                const future = isDateFuture(g.date ? new Date(`${g.date}T${g.time}:00-03:00`) : new Date(0));
+                const future = isFixtureFuture(g);
                 const resColor =
                   res === 'V' ? 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300'
                   : res === 'D' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
@@ -1124,18 +1148,31 @@ export function TeamPage() {
                     <span className="w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
                       {PHASE_LABEL(g)}
                     </span>
-                    <Link
-                      to={`/team/${opponentSlug}`}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-lg transition-colors hover:opacity-80"
-                    >
-                      <span className="text-xl leading-none">{opponentFlag}</span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-gray-800 hover:underline dark:text-gray-200">{opponent}</p>
-                        <p className="text-[11px] text-gray-400 dark:text-gray-500">
-                          {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
-                        </p>
+                    {opponentSlug !== 'tbd' ? (
+                      <Link
+                        to={`/team/${opponentSlug}`}
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg transition-colors hover:opacity-80"
+                      >
+                        <span className="text-xl leading-none">{opponentFlag}</span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-gray-800 hover:underline dark:text-gray-200">{opponent}</p>
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                            {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
+                          </p>
+                        </div>
+                      </Link>
+                    ) : (
+                      // Vaga da repescagem: adversária ainda indefinida → sem link.
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="text-xl leading-none opacity-60">{opponentFlag}</span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm italic text-gray-500 dark:text-gray-400">{opponent}</p>
+                          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                            {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
+                          </p>
+                        </div>
                       </div>
-                    </Link>
+                    )}
                     {played ? (
                       <div className="flex shrink-0 items-center gap-2">
                         {live?.isLive && (
@@ -1154,7 +1191,7 @@ export function TeamPage() {
                       <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold tabular-nums ${
                         future ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
                       }`}>
-                        {g.time}
+                        {fixtureTimeLabel(g)}
                       </span>
                     )}
                   </div>
@@ -1169,7 +1206,7 @@ export function TeamPage() {
       <p className="mt-6 text-center text-[11px] text-gray-400 dark:text-gray-600">
         {usingEspn
           ? `Elenco e estatísticas ao vivo via ESPN · escalação no campo é ${realLineup ? 'a titular do último jogo' : 'projetada por elenco'} · jogos: calendário oficial FIFA.`
-          : 'Dados projetados — elenco e jogos são estimativas sujeitas a alteração.'}
+          : 'Jogos: calendário oficial FIFA, em horário de Brasília · elenco e estatísticas via ESPN quando disponíveis.'}
       </p>
 
       {/* modais */}

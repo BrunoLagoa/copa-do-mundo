@@ -1,7 +1,9 @@
 import type { Formation, Player } from '../types';
 import type { PlayerResult } from './playerSearch';
+import { TOURNAMENT } from '../data/tournament';
 
-export const STORAGE_KEY = 'copa2026:my-team:v1';
+/** Prefixo do torneio: a seleção montada com jogadores de 2026 não é herdada. */
+export const STORAGE_KEY = `${TOURNAMENT.storagePrefix}:my-team:v1`;
 
 export interface MyTeamState {
   formation: Formation;

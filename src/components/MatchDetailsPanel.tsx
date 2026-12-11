@@ -17,6 +17,7 @@ import { ArrowDown, ArrowUp, Calendar, ExternalLink, Flag, MapPin, Newspaper, Pl
 import { ShotMap } from './ShotMap';
 import { MatchMomentum, type MomentumMarker } from './MatchMomentum';
 import type { LiveScore, TeamStats } from '../hooks/useLiveScores';
+import { TOURNAMENT } from '../data/tournament';
 import {
   useMatchDetails,
   type CommentaryItem,
@@ -36,8 +37,8 @@ export interface MatchInfoData {
   venue: string;
   city: string;
   country: string;
-  date: string; // "2026-06-17"
-  time: string; // "14:00" (BRT)
+  date: string; // "2027-06-24"
+  time: string | null; // "14:00" (BRT) — null enquanto a FIFA não divulgar
 }
 
 // ─── Forma recente: "DWDDW" → bolinhas coloridas ─────────────────────────────
@@ -165,7 +166,7 @@ const KIND_ICON: Record<TimelineEvent['kind'], string> = {
 const GOAL_KINDS: TimelineEvent['kind'][] = ['goal', 'own-goal', 'penalty'];
 
 /** Torneio: descarta confrontos históricos entre as mesmas seleções. */
-const TOURNAMENT = 'Copa do Mundo 2026';
+const TOURNAMENT_NAME = TOURNAMENT.name;
 
 /**
  * Monta a busca do replay do gol no YouTube. A ESPN não entrega o vídeo de cada
@@ -195,7 +196,7 @@ function youtubeGoalSearch(
     ev.player ?? '',
     tipo,
     minute ? `${minute}'` : '',
-    TOURNAMENT,
+    TOURNAMENT_NAME,
   ]
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -541,14 +542,15 @@ const MONTHS_PT = [
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
 ];
 
-/** "2026-06-17" + "14:00" → "14:00, 17 de junho, 2026". */
-function formatKickoff(date: string, time: string): string | null {
+/** "2027-06-24" + "14:00" → "14:00, 24 de junho, 2027" (sem horário: "… · horário a definir"). */
+function formatKickoff(date: string, time: string | null): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!m) return null;
   const [, y, mo, d] = m;
   const month = MONTHS_PT[Number(mo) - 1];
   if (!month) return null;
-  return `${time ? `${time}, ` : ''}${Number(d)} de ${month}, ${y}`;
+  const day = `${Number(d)} de ${month}, ${y}`;
+  return time ? `${time}, ${day}` : `${day} · horário a definir`;
 }
 
 function InfoRow({ icon, title, sub }: { icon: ReactNode; title: string; sub?: string | null }) {
@@ -764,7 +766,7 @@ export function MatchDetailsPanel({ live, homeName, awayName, info }: { live: Li
       {/* Classificação do grupo */}
       {details.standings && details.standings.rows.length > 0 && (
         <>
-          <Divider label="Classificação Copa do Mundo" />
+          <Divider label="Classificação do grupo" />
           <GroupStandingsTable standings={details.standings} />
         </>
       )}

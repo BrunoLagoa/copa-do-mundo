@@ -1,9 +1,9 @@
 /**
  * fetch-espn-avatars.mjs
  *
- * Busca fotos REAIS para TODOS os jogadores dos 48 elencos da Copa 2026,
- * dirigida pelos rosters da ESPN (liga `fifa.world`) — assim cobre as 48
- * seleções, não só as curadas localmente.
+ * Busca fotos REAIS para TODAS as jogadoras dos elencos da Copa Feminina 2027,
+ * dirigida pelos rosters da ESPN (liga `fifa.wwc`) — assim cobre todas as
+ * seleções, não só as curadas localmente. Rode depois das convocações.
  *
  * Para cada atleta usa, nesta ordem:
  *   1. headshot da própria ESPN (quando existe)
@@ -24,7 +24,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 const ESPN_FILE = join(ROOT, 'src', 'data', 'espnTeams.ts');
 const OUTPUT_FILE = join(ROOT, 'src', 'data', 'playerPhotosEspn.ts');
-const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/teams';
+const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.wwc/teams';
 
 const DELAY_MS = 0;          // a concorrência já espaça as requisições
 const TSDB_DELAY_MS = 700;
@@ -165,7 +165,7 @@ function generate(map) {
     .map(([id, url]) => `  ${JSON.stringify(id)}: ${JSON.stringify(url)},`)
     .join('\n');
   return `// AUTO-GERADO por scripts/fetch-espn-avatars.mjs — não editar manualmente
-// Fotos reais por ID de atleta da ESPN (liga fifa.world). Execute o script para atualizar.
+// Fotos reais por ID de atleta da ESPN (liga fifa.wwc). Execute o script para atualizar.
 export const PLAYER_PHOTOS_BY_ESPN_ID: Record<string, string> = {
 ${entries}
 };

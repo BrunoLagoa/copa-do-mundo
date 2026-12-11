@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import type { Group } from '../types';
+import type { Group, GroupId } from '../types';
 import { getGroupMatches } from '../utils/matchDate';
 import { TeamRow } from './TeamRow';
 
@@ -13,7 +13,7 @@ function formatShortDate(iso: string): string {
 }
 
 function GroupSchedule({ groupId }: { groupId: string }) {
-  const matches = getGroupMatches(groupId as 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L');
+  const matches = getGroupMatches(groupId as GroupId);
   if (matches.length === 0) return null;
   return (
     <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
@@ -29,8 +29,11 @@ function GroupSchedule({ groupId }: { groupId: string }) {
             <span className="font-mono text-[10px] text-gray-400 dark:text-gray-500 tabular-nums">
               {formatShortDate(m.date)}
             </span>
-            <span className="font-bold text-[10px] text-green-700 dark:text-green-400 tabular-nums">
-              {m.time}
+            <span
+              className={`text-[10px] tabular-nums ${m.time ? 'font-bold text-green-700 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'}`}
+              title={m.time ? undefined : 'Horário ainda não divulgado pela FIFA'}
+            >
+              {m.time ?? '—'}
             </span>
             <span
               className="text-[10px] text-gray-600 dark:text-gray-300 truncate text-right"

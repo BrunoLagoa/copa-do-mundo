@@ -7,26 +7,24 @@
  *   2. Sem chave/secret → nada exposto, nada pra configurar;
  *   3. Jogo ao vivo de verdade (`state: in` + minuto via `displayClock`).
  *
- * Sem Worker, sem GitHub Action, sem variável de ambiente. Funciona sozinho.
- *
  * Estratégia de rede:
- *   - 1 fetch do range do torneio inteiro no mount → preenche TODOS os
- *     resultados reais (inclusive "Resultados anteriores").
- *   - polling adaptativo só do dia de hoje (payload pequeno): 5s com jogo ao
- *     vivo, 60s sem → atualiza o ao vivo sem martelar a API à toa.
+ *   - 1 fetch da temporada inteira no mount (`?dates=2027`, 64 jogos) → preenche
+ *     TODOS os resultados reais e as entradas dos jogos futuros (detalhes).
+ *   - durante o torneio, polling adaptativo só do dia de hoje (payload pequeno):
+ *     5s com jogo ao vivo, 60s sem. Fora do período não há polling.
  *
- * Casamento jogo-da-ESPN ↔ fixture local (M1…M104): por par de códigos FIFA
- * {casa,fora}. As siglas da ESPN coincidem com os códigos de src/data/teamCodes.ts.
+ * Casamento jogo-da-ESPN ↔ fixture local (M1…M48): pelo id do evento ESPN
+ * gravado em cada fixture (`espnId`); se a ESPN recriar o evento, cai no par de
+ * códigos FIFA {casa, fora} + data. Só a fase de grupos passa por aqui — o
+ * mata-mata vem do `useKnockoutBracket`.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIXTURES } from '../data/matches';
 import { codeForSlug } from '../data/teamCodes';
+import { isTournamentLive, todayBRT } from '../data/tournament';
+import { ESPN_SEASON_SCOREBOARD, ESPN_SITE } from '../utils/espn';
 
-const ESPN_BASE =
-  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard';
-/** Range do torneio inteiro (11 jun – 19 jul 2026). */
-const TOURNAMENT_RANGE = '20260611-20260719';
 const POLL_LIVE_MS = 5_000;   // com jogo ao vivo
 const POLL_IDLE_MS = 60_000;  // sem jogo ao vivo
 
@@ -65,7 +63,7 @@ export interface LiveScore {
   awayForm: string | null;
   /** Estatísticas ao vivo (já vêm no scoreboard, sem fetch extra). */
   stats: { home: TeamStats; away: TeamStats } | null;
-  /** Emissoras (grade dos EUA: FOX, Telemundo, Peacock…). */
+  /** Emissoras informadas pela ESPN (grade dos EUA). */
   broadcasts: string[];
   /** ID do evento na ESPN — usado para deep link e para buscar detalhes. */
   espnEventId: string | null;
@@ -88,37 +86,49 @@ export interface LiveScoresState {
 
 interface FixtureRef {
   id: string;
-  date: string;     // ISO BRT "2026-06-12"
-  homeCode: string; // código FIFA do mandante no NOSSO fixture
-  awayCode: string;
+  date: string;            // ISO BRT "2027-06-24"
+  homeCode: string | null; // código FIFA do mandante no NOSSO fixture (null = vaga a definir)
+  awayCode: string | null;
+}
+
+interface FixtureIndex {
+  byEspnId: Map<string, FixtureRef>;
+  byPair: Map<string, FixtureRef[]>;
 }
 
 const pairKey = (a: string, b: string) => [a, b].sort().join('-');
 
-/** Índice: par-de-códigos → fixtures que têm esse confronto. */
-function buildPairIndex(): Map<string, FixtureRef[]> {
-  const idx = new Map<string, FixtureRef[]>();
+/** Índices dos jogos da fase de grupos: id ESPN → fixture e par-de-códigos → fixtures. */
+function buildFixtureIndex(): FixtureIndex {
+  const byEspnId = new Map<string, FixtureRef>();
+  const byPair = new Map<string, FixtureRef[]>();
   for (const f of FIXTURES) {
-    const homeCode = codeForSlug(f.homeSlug);
-    const awayCode = codeForSlug(f.awaySlug);
-    if (!homeCode || !awayCode) continue; // placeholders de mata-mata ficam de fora
-    const key = pairKey(homeCode, awayCode);
-    const list = idx.get(key) ?? [];
-    list.push({ id: f.id, date: f.date, homeCode, awayCode });
-    idx.set(key, list);
+    if (f.phase !== 'group') continue;
+    const ref: FixtureRef = {
+      id: f.id,
+      date: f.date,
+      homeCode: codeForSlug(f.homeSlug),
+      awayCode: codeForSlug(f.awaySlug),
+    };
+    byEspnId.set(f.espnId, ref);
+    if (!ref.homeCode || !ref.awayCode) continue; // vaga da repescagem: só pelo id
+    const key = pairKey(ref.homeCode, ref.awayCode);
+    const list = byPair.get(key) ?? [];
+    list.push(ref);
+    byPair.set(key, list);
   }
-  return idx;
+  return { byEspnId, byPair };
 }
 
-/** Data UTC ISO → data no fuso BRT (UTC-3), ex. "2026-06-12". */
+/** Data UTC ISO → data no fuso BRT (UTC-3), ex. "2027-06-24". */
 function brtDate(utcISO: string): string {
   const t = new Date(utcISO).getTime();
   return new Date(t - 3 * 3600_000).toISOString().slice(0, 10);
 }
 
-/** "20260612" para hoje em BRT (usado no polling do dia). */
+/** "20270624" para hoje em BRT (usado no polling do dia). */
 function todayBRTParam(): string {
-  return new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10).replace(/-/g, '');
+  return todayBRT().replace(/-/g, '');
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -201,8 +211,19 @@ export function buildLiveScore(ourHome: any, ourAway: any, comp: any, e: any): L
   };
 }
 
+/** Acha o fixture local de um evento da ESPN: pelo id; senão pelo par de códigos + data. */
+function findFixture(e: any, ca: string | undefined, cb: string | undefined, index: FixtureIndex): FixtureRef | null {
+  const byId = e?.id != null ? index.byEspnId.get(String(e.id)) : undefined;
+  if (byId) return byId;
+  if (!ca || !cb) return null;
+  const candidates = index.byPair.get(pairKey(ca, cb));
+  if (!candidates?.length) return null;
+  const day = brtDate(e.date);
+  return candidates.find((c) => c.date === day) ?? (candidates.length === 1 ? candidates[0] : null);
+}
+
 /** Converte a resposta da ESPN num mapa fixtureId → LiveScore. */
-function parseEspn(json: any, pairIndex: Map<string, FixtureRef[]>): Record<string, LiveScore> {
+function parseEspn(json: any, index: FixtureIndex): Record<string, LiveScore> {
   const out: Record<string, LiveScore> = {};
   const events: any[] = Array.isArray(json?.events) ? json.events : [];
 
@@ -214,18 +235,17 @@ function parseEspn(json: any, pairIndex: Map<string, FixtureRef[]>): Record<stri
     const [a, b] = cs;
     const ca: string | undefined = a?.team?.abbreviation;
     const cb: string | undefined = b?.team?.abbreviation;
-    if (!ca || !cb) continue;
 
-    const candidates = pairIndex.get(pairKey(ca, cb));
-    if (!candidates?.length) continue;
-
-    const day = brtDate(e.date);
-    const fx =
-      candidates.find((c) => c.date === day) ?? (candidates.length === 1 ? candidates[0] : null);
+    const fx = findFixture(e, ca, cb, index);
     if (!fx) continue;
 
-    // Orienta tudo para o NOSSO mandante/visitante (a ESPN pode inverter).
-    const aIsOurHome = ca === fx.homeCode;
+    // Orienta tudo para o NOSSO mandante/visitante (a ESPN pode inverter). Vaga
+    // ainda sem seleção (repescagem) → usa o lado informado pela própria ESPN.
+    const aIsOurHome = fx.homeCode
+      ? ca === fx.homeCode
+      : fx.awayCode
+        ? ca !== fx.awayCode
+        : a?.homeAway === 'home';
     const ourHome = aIsOurHome ? a : b;
     const ourAway = aIsOurHome ? b : a;
 
@@ -236,7 +256,7 @@ function parseEspn(json: any, pairIndex: Map<string, FixtureRef[]>): Record<stri
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function useLiveScores(): LiveScoresState {
-  const pairIndex = useMemo(() => buildPairIndex(), []);
+  const fixtureIndex = useMemo(() => buildFixtureIndex(), []);
 
   const [scores, setScores] = useState<Record<string, LiveScore>>({});
   const [available, setAvailable] = useState(false);
@@ -245,8 +265,8 @@ export function useLiveScores(): LiveScoresState {
   const [error, setError] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const fetchRange = useCallback(
-    async (datesParam: string, merge: boolean): Promise<boolean> => {
+  const fetchScores = useCallback(
+    async (url: string, merge: boolean): Promise<boolean> => {
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -254,12 +274,9 @@ export function useLiveScores(): LiveScoresState {
       try {
         // SEM lang=pt: a ESPN localiza `team.abbreviation` (NED→HOL, GER→ALE) e
         // quebraria o casamento por código FIFA. O texto exibido é todo local.
-        const res = await fetch(`${ESPN_BASE}?dates=${datesParam}`, {
-          signal: ctrl.signal,
-          cache: 'no-store',
-        });
+        const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const parsed = parseEspn(await res.json(), pairIndex);
+        const parsed = parseEspn(await res.json(), fixtureIndex);
 
         setScores((prev) => (merge ? { ...prev, ...parsed } : parsed));
         setAvailable(true);
@@ -273,7 +290,7 @@ export function useLiveScores(): LiveScoresState {
         setLoading(false);
       }
     },
-    [pairIndex],
+    [fixtureIndex],
   );
 
   useEffect(() => {
@@ -284,7 +301,8 @@ export function useLiveScores(): LiveScoresState {
     // Reprograma o próximo tick. Sempre limpa o anterior, então nunca há dois
     // timers vivos — é o que prendia o ciclo no intervalo lento.
     const schedulePoll = (hasLive: boolean) => {
-      if (stopped) return;
+      // Fora do período do torneio não há placar mudando → sem polling.
+      if (stopped || !isTournamentLive()) return;
       if (pollTimer) clearTimeout(pollTimer);
       pollTimer = setTimeout(() => void tick(), hasLive ? POLL_LIVE_MS : POLL_IDLE_MS);
     };
@@ -299,23 +317,23 @@ export function useLiveScores(): LiveScoresState {
       running = true;
       let hasLive = false;
       try {
-        hasLive = await fetchRange(todayBRTParam(), true);
+        hasLive = await fetchScores(`${ESPN_SITE}/scoreboard?dates=${todayBRTParam()}`, true);
       } finally {
         running = false;
         schedulePoll(hasLive);
       }
     };
 
-    // Carga inicial: torneio inteiro (preenche todos os resultados) e JÁ decide a
-    // cadência do polling pelo resultado — sem esperar um ciclo ocioso de 60s.
+    // Carga inicial: temporada inteira (preenche todos os resultados) e JÁ decide
+    // a cadência do polling pelo resultado — sem esperar um ciclo ocioso de 60s.
     void (async () => {
-      const hasLive = await fetchRange(TOURNAMENT_RANGE, false);
+      const hasLive = await fetchScores(ESPN_SEASON_SCOREBOARD, false);
       schedulePoll(hasLive);
     })();
 
     // Ao voltar para a aba, atualiza na hora (o tick já reagenda na cadência certa).
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void tick();
+      if (document.visibilityState === 'visible' && isTournamentLive()) void tick();
     };
     document.addEventListener('visibilitychange', onVisible);
 
@@ -325,7 +343,7 @@ export function useLiveScores(): LiveScoresState {
       document.removeEventListener('visibilitychange', onVisible);
       abortRef.current?.abort();
     };
-  }, [fetchRange]);
+  }, [fetchScores]);
 
   const getLive = useCallback(
     (matchId: string): LiveScore | null => {

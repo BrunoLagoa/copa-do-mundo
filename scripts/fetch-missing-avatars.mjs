@@ -157,7 +157,7 @@ function generate(map) {
     .map(([id, url]) => `  ${JSON.stringify(id)}: ${JSON.stringify(url)},`)
     .join('\n');
   return `// AUTO-GERADO por scripts/fetch-espn-avatars.mjs — não editar manualmente
-// Fotos reais por ID de atleta da ESPN (liga fifa.world). Execute o script para atualizar.
+// Fotos reais por ID de atleta da ESPN (liga fifa.wwc). Execute o script para atualizar.
 export const PLAYER_PHOTOS_BY_ESPN_ID: Record<string, string> = {
 ${entries}
 };

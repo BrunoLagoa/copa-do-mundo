@@ -3,7 +3,7 @@
  * Os textos vêm de uma API externa (ESPN/Sofascore) sempre em inglês.
  */
 
-// Mapa de nomes de países em inglês → PT-BR (48 participantes da Copa 2026)
+// Mapa de nomes de países em inglês → PT-BR (participantes das Copas 2026 e 2027)
 // Aplica word-boundary para não substituir substrings acidentais
 const COUNTRY_MAP: [RegExp, string][] = [
   // América do Norte / CONCACAF
@@ -15,6 +15,7 @@ const COUNTRY_MAP: [RegExp, string][] = [
   [/\bPanama\b/g, 'Panamá'],
   [/\bHonduras\b/g, 'Honduras'],
   [/\bJamaica\b/g, 'Jamaica'],
+  [/\bHaiti\b/g, 'Haiti'],
   // América do Sul / CONMEBOL
   [/\bBrazil\b/g, 'Brasil'],
   [/\bArgentina\b/g, 'Argentina'],
@@ -40,6 +41,12 @@ const COUNTRY_MAP: [RegExp, string][] = [
   [/\bCroatia\b/g, 'Croácia'],
   [/\bDenmark\b/g, 'Dinamarca'],
   [/\bSweden\b/g, 'Suécia'],
+  [/\bNorway\b/g, 'Noruega'],
+  [/\bIceland\b/g, 'Islândia'],
+  // "Republic of Ireland" antes de "Ireland" (senão sobra "Republic of Irlanda")
+  [/\bRepublic of Ireland\b/g, 'Irlanda'],
+  [/\bNorthern Ireland\b/g, 'Irlanda do Norte'],
+  [/\bIreland\b/g, 'Irlanda'],
   [/\bPoland\b/g, 'Polônia'],
   [/\bSerbia\b/g, 'Sérvia'],
   [/\bTurkey\b/g, 'Turquia'],
@@ -70,9 +77,17 @@ const COUNTRY_MAP: [RegExp, string][] = [
   [/\bBurkina Faso\b/g, 'Burkina Faso'],
   [/\bCongo DR\b/g, 'Congo'],
   [/\bCabo Verde\b/g, 'Cabo Verde'],
+  [/\bMalawi\b/g, 'Malawi'],
+  [/\bZambia\b/g, 'Zâmbia'],
   // Ásia / AFC
   [/\bJapan\b/g, 'Japão'],
   [/\bSouth Korea\b/g, 'Coreia do Sul'],
+  [/\bKorea Republic\b/g, 'Coreia do Sul'],
+  [/\bNorth Korea\b/g, 'Coreia do Norte'],
+  [/\bKorea DPR\b/g, 'Coreia do Norte'],
+  [/\bPhilippines\b/g, 'Filipinas'],
+  [/\bVietnam\b/g, 'Vietnã'],
+  [/\bChinese Taipei\b/g, 'Taipé Chinesa'],
   [/\bIran\b/g, 'Irã'],
   [/\bAustralia\b/g, 'Austrália'],
   [/\bSaudi Arabia\b/g, 'Arábia Saudita'],

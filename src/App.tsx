@@ -1,7 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { GROUPS } from './data/groups';
+import { HAS_SQUADS } from './data/teams';
 import { Header } from './components/Header';
 import { GroupGrid } from './components/GroupGrid';
 import { TabNav } from './components/TabNav';
@@ -23,6 +24,26 @@ function RouteFallback() {
   return (
     <div className="flex items-center justify-center py-24">
       <span className="h-6 w-6 animate-spin rounded-full border-2 border-green-500 border-t-transparent" />
+    </div>
+  );
+}
+
+/** Telas de jogadoras enquanto as convocações não saem (sem elencos cadastrados). */
+function SquadsPending() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <span className="text-4xl" aria-hidden>📋</span>
+      <h2 className="mt-3 text-lg font-bold text-gray-900 dark:text-gray-100">Em breve</h2>
+      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        Busca, comparador de jogadoras e Minha Seleção voltam quando as seleções
+        divulgarem as convocações para a Copa, perto do torneio.
+      </p>
+      <Link
+        to="/grupos"
+        className="mt-5 inline-block text-sm font-semibold text-green-600 hover:underline dark:text-green-400"
+      >
+        Ver os grupos →
+      </Link>
     </div>
   );
 }
@@ -74,12 +95,12 @@ function AppRoutes() {
             <Route path="/knockout" element={<KnockoutView />} />
             <Route path="/jogos" element={<GamesView />} />
             <Route path="/noticias" element={<NewsView />} />
-            <Route path="/busca" element={<PlayerSearchView />} />
+            <Route path="/busca" element={HAS_SQUADS ? <PlayerSearchView /> : <SquadsPending />} />
             <Route path="/destaques" element={<RankingsView />} />
-            <Route path="/comparar" element={<PlayerComparatorView />} />
-            <Route path="/minha-selecao" element={<MyTeamView />} />
+            <Route path="/comparar" element={HAS_SQUADS ? <PlayerComparatorView /> : <SquadsPending />} />
+            <Route path="/minha-selecao" element={HAS_SQUADS ? <MyTeamView /> : <SquadsPending />} />
             <Route path="/team/:slug" element={<TeamPage />} />
-            <Route path="/player/:teamSlug/:playerNumber" element={<PlayerPage />} />
+            <Route path="/player/:teamSlug/:playerNumber" element={HAS_SQUADS ? <PlayerPage /> : <SquadsPending />} />
           </Routes>
         </Suspense>
       </main>

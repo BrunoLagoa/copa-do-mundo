@@ -13,8 +13,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { espnIdForSlug } from '../data/espnTeams';
+import { ESPN_SITE } from '../utils/espn';
 
-const BASE = 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world';
+const BASE = ESPN_SITE;
 
 export interface TeamStatsAgg {
   games: number;
