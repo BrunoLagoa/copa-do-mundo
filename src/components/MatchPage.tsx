@@ -5,7 +5,7 @@
  * vizinhos. Cada jogo tem link próprio, com prévia gerada no build.
  */
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CalendarPlus, Check, Share2, Star } from 'lucide-react';
 import type { Fixture } from '../types';
@@ -24,6 +24,7 @@ import { dayMonthLong, fullDate, weekdayDayMonth } from '../utils/dates';
 import { fixtureByNumber, matchNumber, matchPath, matchStageLabel } from '../utils/matchDate';
 import { groupRows, HOST_SLUGS } from '../utils/groupRows';
 import { shareLink } from '../utils/share';
+import { venueSlugOf } from '../utils/venues';
 import { GroupCard } from './GroupCard';
 import { MatchDetailsPanel } from './MatchDetailsPanel';
 import { Flag } from './Flag';
@@ -159,11 +160,16 @@ export function MatchPage() {
     }
   }
 
-  const info: [string, string][] = [
+  const venueLink = (
+    <Link to={`/sedes/${venueSlugOf(f)}`} className="text-green-700 hover:underline dark:text-green-400">
+      {f.venue}
+    </Link>
+  );
+  const info: [string, ReactNode][] = [
     ['Fase', matchStageLabel(f)],
     ['Data', fullDate(f.date)],
     ['Horário', f.time ? `${f.time} (Brasília)` : 'A definir pela FIFA'],
-    ['Estádio', f.venue],
+    ['Estádio', venueLink],
     ['Cidade', f.city],
   ];
 
