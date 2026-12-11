@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
@@ -132,4 +133,9 @@ function agendaFiles(): Plugin {
 export default defineConfig({
   base: BASE,
   plugins: [react(), seoPages(), agendaFiles()],
+  test: {
+    // Só lógica pura (simulador, desempate, link): sem DOM.
+    include: ['src/**/*.test.ts'],
+    environment: 'node',
+  },
 })

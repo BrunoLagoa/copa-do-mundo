@@ -20,7 +20,7 @@ const SITE = TOURNAMENT.name;
 
 export const DEFAULT_META: RouteMeta = {
   title: SITE,
-  description: `Grupos, jogos, classificação e chaveamento da ${SITE}, no Brasil, com placar ao vivo e simulador.`,
+  description: `Grupos, jogos, classificação e chaveamento da ${SITE}, no Brasil, com placar ao vivo, agenda e simulador da Copa.`,
 };
 
 /** Rotas fixas (sem o base path). As de jogadoras ficam fora até as convocações. */
@@ -38,8 +38,8 @@ export const STATIC_ROUTE_META: Record<string, RouteMeta> = {
     description: `Mata-mata da ${SITE}: oitavas, quartas, semifinais, disputa do 3º lugar e final, atualizado ao vivo.`,
   },
   '/bracket': {
-    title: `Simulador do mata-mata · ${SITE}`,
-    description: `Monte seu palpite do mata-mata da ${SITE} e compartilhe o chaveamento com os amigos.`,
+    title: `Simulador da Copa · ${SITE}`,
+    description: `Simule os 48 jogos da fase de grupos e o mata-mata da ${SITE} até a campeã, e compartilhe o palpite com os amigos.`,
   },
   '/noticias': {
     title: `Notícias · ${SITE}`,

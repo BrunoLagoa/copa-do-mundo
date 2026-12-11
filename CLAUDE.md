@@ -16,11 +16,12 @@ npm install
 npm run dev        # http://localhost:5173/copa-do-mundo/  (o base path é obrigatório)
 npm run build      # tsc -b && vite build
 npm run lint       # eslint .
+npm test           # vitest run (lógica pura: src/**/*.test.ts)
 npm run preview    # serve o build de dist/
 ```
 
-- Use **npm** (o CI roda `npm ci` com Node 20); o `pnpm-lock.yaml` existe, mas não é o lockfile usado no deploy.
-- **Não há testes automatizados.** Para validar, rode `npm run build && npm run lint` (os dois precisam passar limpos) e confira no browser.
+- Use **npm** (o CI roda `npm ci` com Node 24); o `pnpm-lock.yaml` existe e é mantido em dia (`pnpm install --lockfile-only`), mas não é o lockfile usado no deploy.
+- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento e o link compartilhável. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
 - `tsconfig.app.json` liga `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` (importe tipos com `import type`) e `erasableSyntaxOnly` (sem `enum`, `namespace` nem parameter properties).
 - O ESLint aplica `react-hooks/purity`: nada de `Date.now()` direto no render. Use helpers como `todayBRT()`.
 - Os scripts em `scripts/*.mjs` (`npm run fetch-avatars`, `node scripts/fetch-espn-avatars.mjs`) **geram** `src/data/playerPhotos.ts` e `src/data/playerPhotosEspn.ts`. Hoje os dois estão vazios, à espera das convocações. Não edite à mão.
@@ -106,7 +107,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - Assim as rotas respondem 200, em vez de cair no 404.
   - No navegador, `useRouteMeta` (`App.tsx`) troca o `<title>` a cada rota.
 - No GitHub Pages, as rotas dinâmicas (`/player/…`) ainda dependem do `public/404.html`. Ele codifica o path em `?p=/…`, que um script inline em `index.html` restaura. O mesmo script tira a barra final (`/jogos/` → `/jogos`).
-- Push em `main` dispara `.github/workflows/deploy.yml`, que roda só `npm ci` + `npm run build` (o lint não roda no CI) e publica `dist/` no Pages.
+- Push em `main` dispara `.github/workflows/deploy.yml`, que roda `npm ci`, `npm run lint`, `npm test` e `npm run build` (Node 24) e publica `dist/` no Pages. Lint ou teste falhando bloqueia o deploy.
 - `public/sw.js` (PWA) só é registrado em produção. É network-first para assets do mesmo origin e nunca cacheia a ESPN. Troque o nome de `CACHE` quando o shell mudar de torneio.
 
 ### Estado do cliente
@@ -118,7 +119,14 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - A lista de seleções definidas é `DEFINED_TEAMS` (`data/groups.ts`), que exclui as vagas da repescagem.
 - O `localStorage` usa chaves versionadas `${TOURNAMENT.storagePrefix}:<nome>:v<n>`, sempre com `try/catch` e validação de shape (ver `utils/myTeamStorage.ts`).
 - O app só mostra placar real: o da ESPN ou o fixo de `matches.ts`. A edição manual de placar foi removida, e nada digitado pelo usuário pode aparecer como resultado oficial. Os ids de jogo (M1…) se repetem entre torneios, então nunca reaproveite o prefixo.
-- O palpite do Simulador (`BracketView`) vai para a URL em `?b=` (base64url, `utils/shareState.ts`). O reset em cascata usa BFS sobre `next` (`utils/bracketUtils.ts`).
+- **Simulador (`/bracket`, `BracketView`):** tem duas etapas.
+  - **Grupos (`GroupSimCard`):** placar dos 48 jogos ou a ordem direta do grupo. Os resultados reais encerrados entram travados.
+  - **Mata-mata:** as oitavas saem dos grupos (`seedKnockout`). As seleções reais da ESPN prevalecem, e os palpites são por nome do time.
+- **Lógica pura do simulador (`utils/simulator.ts`):**
+  - Desempate pelos critérios da Copa Feminina 2023, porque o regulamento de 2027 ainda não saiu: pontos, saldo, gols e, entre as empatadas, pontos, saldo e gols.
+  - O empate que sobra (fair play e sorteio, no torneio) a pessoa resolve (`ties`). Se o regulamento de 2027 mudar a ordem, ajuste `rankGroup` e os testes.
+  - O palpite inteiro cabe num link curto `?s=1.…` (`encodeSim`) e fica em `…:simulador:v1`. Links antigos `?b=` (só o mata-mata, base64url) ainda abrem.
+- `useSimulation` junta o palpite com os resultados reais e o quadro, e é usado também pelo card do Início. `resolveBracket` (`utils/bracketUtils.ts`) propaga os vencedores; o reset em cascata usa BFS sobre `next`.
 - Eliminatórias e Simulador usam o mesmo `BracketBoard`, que se alinha sozinho, sem offsets fixos. A disputa do 3º lugar vai em `finalExtra`.
 
 ### Tema e estilo

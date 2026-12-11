@@ -21,6 +21,8 @@ import { useFavoriteTeam, SUGGESTED_FAVORITE } from '../hooks/useFavoriteTeam';
 import { useResolvedFixtures, type ResolvedFixture } from '../hooks/useResolvedFixtures';
 import { useStandings } from '../hooks/useStandings';
 import { useFootballNews } from '../hooks/useFootballNews';
+import { useSimulation } from '../hooks/useSimulation';
+import { EMPTY_SIM, GROUP_IDS, isEmptySim, loadSim } from '../utils/simulator';
 import { groupRows, HOST_SLUGS } from '../utils/groupRows';
 import { GROUP_STAGE_END } from '../utils/pathToFinal';
 import { CalendarSubscribe } from './CalendarSubscribe';
@@ -330,6 +332,46 @@ function FavoriteSection({ all, today }: { all: ResolvedFixture[]; today: string
   );
 }
 
+// ─── Simulador ───────────────────────────────────────────────────────────────
+
+function SimulatorCard() {
+  const [saved] = useState(() => loadSim() ?? EMPTY_SIM);
+  const { decided, bracket } = useSimulation(saved);
+  const champion = bracket.winners['final-1'] ?? null;
+  const started = !isEmptySim(saved);
+  return (
+    <section
+      aria-labelledby="simulador-inicio"
+      className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
+    >
+      <Trophy size={28} className="shrink-0 text-amber-500" aria-hidden />
+      <div className="min-w-0 flex-1">
+        <h2 id="simulador-inicio" className="text-base font-bold text-gray-900 dark:text-gray-100">
+          Simule a Copa
+        </h2>
+        <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">
+          {!started ? (
+            'Dê o placar dos jogos dos grupos, monte o mata-mata até a campeã e compartilhe com os amigos.'
+          ) : champion ? (
+            <>
+              Sua campeã: <Flag emoji={champion.flag} /> <strong>{champion.name}</strong> · {decided} de {GROUP_IDS.length} grupos
+              definidos
+            </>
+          ) : (
+            `${decided} de ${GROUP_IDS.length} grupos definidos no seu palpite.`
+          )}
+        </p>
+      </div>
+      <Link
+        to="/bracket"
+        className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-xl bg-green-600 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800"
+      >
+        {started ? 'Continuar o palpite' : 'Começar a simular'} <ArrowRight size={15} aria-hidden />
+      </Link>
+    </section>
+  );
+}
+
 // ─── Calendário das fases ────────────────────────────────────────────────────
 
 interface StageRow {
@@ -506,6 +548,7 @@ export function HomeView() {
           {stage === 'post' && <FinalSection all={all} favoriteSlug={favoriteSlug} />}
           {stage === 'live' && <CatchUp all={all} today={today} since={lastVisit} favoriteSlug={favoriteSlug} />}
           <FavoriteSection all={all} today={today} />
+          {stage !== 'post' && <SimulatorCard />}
         </div>
         <aside className="space-y-8" aria-label="Calendário, agenda e notícias">
           <PhaseTimeline today={today} />
