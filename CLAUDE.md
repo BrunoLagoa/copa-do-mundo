@@ -8,7 +8,6 @@ SPA estática (Vite 8 + React 19 + TypeScript 6 strict + Tailwind CSS **v3**, fi
 
 - A versão da Copa masculina 2026 está na tag git `copa-2026-masculina`.
 - O repositório e o base path (`/copa-do-mundo-2026/`) mantiveram o nome antigo.
-- As memórias do Serena (`.serena/memories/`, espelhadas em `.agents/memory/`) descrevem a versão de 2026 e estão desatualizadas. O código é a fonte da verdade.
 
 ## Comandos
 
@@ -26,13 +25,13 @@ npm run preview    # serve o build de dist/
 - O ESLint aplica `react-hooks/purity`: nada de `Date.now()` direto no render. Use helpers como `todayBRT()`.
 - Os scripts em `scripts/*.mjs` (`npm run fetch-avatars`, `node scripts/fetch-espn-avatars.mjs`) **geram** `src/data/playerPhotos.ts` e `src/data/playerPhotosEspn.ts`. Hoje os dois estão vazios, à espera das convocações. Não edite à mão.
 
-## Regras do projeto (vindas do AGENTS.md)
+## Regras do projeto
 
 - Todo texto visível ao usuário em **PT-BR**, incluindo nomes de seleções (Holanda, EUA, Coreia do Norte…). O torneio é feminino: "jogadoras", "goleira", "artilheiras".
 - Hooks React sempre **antes** de qualquer `return` antecipado.
 - Nada de biblioteca de animação: use CSS puro (`@keyframes`) ou Tailwind. Gráficos e campo tático são SVG puro.
 - Prefira editar arquivos existentes a criar novos.
-- O `AGENTS.md` cita skills em `.agents/skills/` (frontend-design, tailwind-design-system, vercel-react-best-practices). Elas não são skills do Claude Code, mas servem como referência de leitura.
+- `.agents/skills/` (registradas em `skills-lock.json`) traz guias de frontend-design, tailwind-design-system e vercel-react-best-practices. Não são skills do Claude Code, mas servem como referência de leitura.
 
 ## Arquitetura
 
