@@ -1,15 +1,17 @@
-# 🏆 Copa do Mundo 2026
+# 🏆 Copa do Mundo Feminina 2027
 
-> 48 seleções. 12 grupos. 104 jogos. 1 troféu.
-> Acompanhe a fase de grupos, marque os jogos no calendário (horário BRT), registre os placares das eliminatórias e monte o seu bracket.
+> 32 seleções. 8 grupos. 64 jogos. 8 sedes. 1 troféu — no Brasil.
+> Acompanhe os grupos, a classificação e o mata-mata ao vivo, monte o seu palpite e leve os jogos para a agenda.
 
 ---
 
 ## O que é isso?
 
-Uma SPA 100% estática para explorar a Copa do Mundo FIFA 2026 — a maior edição da história, com 48 seleções distribuídas em 12 grupos e jogos em 16 cidades-sede (Canadá, México, EUA). Calendário oficial completo (FIFA, mar/2026) com data, **horário BRT**, estádio e cidade.
+Uma SPA 100% estática sobre a Copa do Mundo Feminina da FIFA 2027, de 24 de junho a 25 de julho, com jogos em 8 cidades brasileiras. Os grupos são os do sorteio oficial de 11/dez/2026.
 
-Sem backend. Sem API. Sem frescura. Só futebol.
+Não tem backend. O calendário, os grupos e o chaveamento ficam em constantes TypeScript. Placares, classificação, mata-mata, notícias e detalhes das partidas vêm direto da **API pública da ESPN** (liga `fifa.wwc`), chamada pelo próprio navegador: o CORS é aberto e não precisa de chave.
+
+> A versão anterior do app, da Copa do Mundo masculina 2026, está preservada na tag git `copa-2026-masculina`.
 
 ---
 
@@ -17,38 +19,40 @@ Sem backend. Sem API. Sem frescura. Só futebol.
 
 | Feature | Descrição |
 |---|---|
-| 🗂 **Fase de grupos** | 12 grupos (A–L), 48 seleções. Cada `GroupCard` mostra os 3 jogos do grupo com horário BRT. |
-| 📅 **Calendário completo** | Todos os 104 jogos (grupos + mata-mata) com data, **horário BRT**, estádio e cidade. Filtro "Jogos de hoje" em destaque. |
-| 🔍 **Busca de seleção** | Filtro client-side em tempo real pelo nome da seleção. |
-| 📋 **Eliminatórias** | Insira o placar de cada confronto; vencedor avança automaticamente. Empate → escolha o vencedor nos pênaltis. Persistência em `localStorage`. |
-| 🏟 **Simulador (Bracket)** | Monte o seu chaveamento das oitavas à final selecionando os vencedores manualmente. |
-| 👕 **Perfil de seleção** | Elenco, formação tática interativa, comissão técnica, confederacao, próximos jogos (com callout), tabela completa de jogos. |
-| ⚽ **Perfil de jogador** | Estatísticas individuais, foto, posição no campo, navegação entre elencos. |
-| 🔎 **Busca de jogadores** | Busca cross-seleção por nome, posição, clube. |
-| 🌟 **Destaques** | Rankings por posição e overall. |
-| ⚖️ **Comparar** | Comparativo lado a lado entre dois jogadores. |
-| ⭐ **Minha Seleção** | 11 slots, formação customizável, persistência local. |
-| 🌙 **Tema dark/light** | Alterne manualmente pelo ícone no header. |
+| 🗂 **Grupos** | 8 grupos (A–H) com os jogos de cada um. As vagas da repescagem aparecem como "A definir". Busca por seleção. |
+| 📊 **Classificação** | Tabelas ao vivo (ESPN), com o cenário de classificação dos 2 primeiros de cada grupo. |
+| 📋 **Eliminatórias** | Quadro oficial das oitavas à final, mais a disputa do 3º lugar, preenchido ao vivo. |
+| 🔮 **Simulador** | Palpite do mata-mata a partir dos resultados reais, compartilhável por link (`?b=`). |
+| 📅 **Jogos** | Os 64 jogos com data, estádio e cidade, e horário de Brasília assim que a FIFA divulgar. Detalhes de cada partida: lances, mapa de chutes, momentum, estatísticas e escalações. |
+| 👕 **Perfil de seleção** | Jogos, cores, recorde no torneio e análise do confronto. Elenco e escalação aparecem quando há convocação. |
+| 📰 **Notícias** | Manchetes da ESPN em português. |
+| 🌟 **Destaques** | Artilharia e gols do torneio, ao vivo. |
+| 🗓 **Agenda** | Exporta jogos em `.ics`. Jogo sem horário vira evento de dia inteiro. |
+| 🔔 **Alerta de gols** | Notificação no navegador quando sai gol. |
+| 🌙 **Tema dark/light** | Alternância manual pelo ícone no cabeçalho. |
+| 📲 **PWA** | Instalável, com shell offline básico. |
+
+Busca, Comparar, Minha Seleção e o perfil de jogadora ficam em **"Em breve"** até as convocações oficiais (ver [Como atualizar](#como-atualizar-quando-sair-novidade)).
 
 ---
 
 ## Como rodar
 
-**Pré-requisito:** Node.js ≥ 18
+**Pré-requisito:** Node.js 20 (o mesmo do CI)
 
 ```bash
 npm install
 npm run dev
 ```
 
-Acesse [http://localhost:5173/copa-do-mundo-2026](http://localhost:5173/copa-do-mundo-2026)
+Acesse [http://localhost:5173/copa-do-mundo-2026/](http://localhost:5173/copa-do-mundo-2026/). O caminho base segue o nome do repositório no GitHub Pages.
 
 ### Outros comandos
 
 ```bash
 npm run build    # tsc -b && vite build
-npm run preview  # preview do build
 npm run lint     # ESLint
+npm run preview  # preview do build
 ```
 
 ---
@@ -58,16 +62,15 @@ npm run lint     # ESLint
 | Rota | Página |
 |---|---|
 | `/grupos` | Fase de grupos (com busca) |
-| `/jogos` | Calendário completo (grupos + mata-mata) com horário BRT |
-| `/knockout` | Eliminatórias — input de placar real |
-| `/bracket` | Simulador de chaveamento |
+| `/classificacao` | Classificação ao vivo |
+| `/knockout` | Eliminatórias — quadro oficial |
+| `/bracket` | Simulador de palpite |
+| `/jogos` | Calendário completo |
 | `/team/brasil` | Atalho para a página do Brasil 🇧🇷 |
-| `/busca` | Busca de jogadores |
-| `/destaques` | Rankings de jogadores |
-| `/comparar` | Comparador de jogadores |
-| `/minha-selecao` | Minha seleção (formação + 11 slots) |
 | `/team/:slug` | Perfil de qualquer seleção |
-| `/player/:teamSlug/:playerNumber` | Perfil de jogador |
+| `/noticias` | Notícias |
+| `/destaques` | Artilharia e gols |
+| `/busca`, `/comparar`, `/minha-selecao`, `/player/:teamSlug/:playerNumber` | Telas de jogadoras (aguardam as convocações) |
 
 ---
 
@@ -85,94 +88,37 @@ npm run lint     # ESLint
 
 ---
 
-## Estrutura
+## Dados e fontes
 
-```
-src/
-├── components/
-│   ├── GroupGrid.tsx               # Grid dos 12 grupos
-│   ├── GroupCard.tsx               # Card de grupo (4 times + 3 jogos compactos)
-│   ├── GamesView.tsx               # /jogos — calendário com horário BRT
-│   ├── KnockoutView.tsx            # /knockout — input de placar real
-│   ├── BracketView.tsx             # /bracket — simulador
-│   ├── MatchCard.tsx               # Card de confronto (bracket)
-│   ├── ScoreMatchCard.tsx          # Card com input de placar (knockout)
-│   ├── RoundColumn.tsx             # Coluna de rodada
-│   ├── TeamPage.tsx                # Perfil de seleção (callout + formação + jogos)
-│   ├── PlayerPage.tsx              # Perfil de jogador
-│   ├── PlayerModal.tsx             # Modal de jogador
-│   ├── FootballPitch.tsx           # Campo tático interativo
-│   ├── PlayerSearchView.tsx        # /busca
-│   ├── RankingsView.tsx            # /destaques
-│   ├── PlayerComparatorView.tsx    # /comparar
-│   ├── MyTeamView.tsx              # /minha-selecao
-│   ├── ConfirmModal.tsx            # Modal de confirmação
-│   ├── Header.tsx                  # Cabeçalho com toggle de tema
-│   └── TabNav.tsx                  # Tabs
-├── data/
-│   ├── groups.ts                   # 48 seleções em 12 grupos
-│   ├── matches.ts                  # 104 fixtures oficiais (FIFA, mar/2026)
-│   ├── bracket.ts                  # Chaveamento do simulador
-│   ├── playerPhotos.ts             # Fotos reais (gerado por script)
-│   └── teams/                      # Dados por grupo (elenco, comissão)
-├── types/
-│   └── index.ts                    # Team, Group, BracketTeam, BracketMatch, Round, Fixture, Player, Formation, TeamDetail
-├── utils/
-│   ├── matchDate.ts                # Helpers Fixture
-│   ├── bracketUtils.ts             # BFS dependentes, deriveRounds
-│   ├── playerSearch.ts             # Busca
-│   ├── playerStats.ts              # Avatares, gradientes
-│   ├── playerRankings.ts           # Overall, ranking
-│   ├── myTeamStorage.ts            # localStorage
-│   ├── slug.ts                     # Slug helpers
-│   └── theme.ts                    # Tokens de cor
-└── index.css                       # Tailwind base
-
-scripts/
-└── fetch-avatars.mjs               # Busca fotos reais (Wikidata → Wikipedia → TSDB → Google)
-```
+- **Torneio:** `src/data/tournament.ts` reúne nome, período, país-sede, liga e temporada da ESPN e o prefixo do `localStorage`.
+- **Calendário:** `src/data/matches.ts` tem os 64 jogos (M1–M64). A numeração, os grupos e o chaveamento vêm da API da FIFA (`idCompetition=103`, `idSeason=289120`). As seleções de cada jogo e o id do evento (`espnId`) vêm da ESPN. As duas fontes foram cruzadas por data e cidade-sede, e os 64 jogos casaram.
+- **Grupos:** `src/data/groups.ts`, com o sorteio de 11/dez/2026.
+- **Chaveamento:** `src/data/bracket.ts`, derivado de `matches.ts`. Oitavas 1A×2B, 1C×2D…; quartas W49×W50…
+- **Ao vivo:** os hooks em `src/hooks/` consultam a ESPN. O scoreboard da temporada vem numa única chamada (`?dates=2027`), porque o filtro por intervalo de datas responde 400.
+- **Horários:** ainda não divulgados pela FIFA (`time: null`, exibido como "A definir").
+- **Repescagem:** 3 vagas (Grupos A, D e E) seguem como placeholder.
 
 ---
 
-## Dados
+## Como atualizar quando sair novidade
 
-- **Calendário:** FIFA oficial, publicado em 30/mar/2026. 104 jogos (72 grupos + 32 mata-mata), horários convertidos para BRT.
-- **Sorteio:** real, realizado em dezembro de 2025 (fonte: FIFA / Wikipedia).
-- **Resultados:** zerados — Copa começa em 11 de junho de 2026.
-- **Bracket do simulador:** projeção; confrontos reais só definidos após a fase de grupos.
-- **Elencos:** dados ilustrativos estimados.
-
-### Correções aplicadas vs fonte FIFA
-
-A página oficial da FIFA tinha 3 datilografias que corrigimos em `src/data/matches.ts`:
-1. "21 de janeiro" → "21 de junho" (rodada 2, grupo H)
-2. "22 de janeiro" → "22 de junho" (rodada 2, grupo J)
-3. Jogo Argentina × Jordânia: data BRT 28/06 → 27/06 (MD3 termina em 27/06)
+- **Horários dos jogos:** preencha `time` (`"HH:MM"` em horário de Brasília) em `src/data/matches.ts`.
+- **Seleções da repescagem:** atualize nome e bandeira em `groups.ts` (removendo `isPlaceholder`) e em `matches.ts`, e adicione o código em `teamCodes.ts` (slug → código FIFA, confederação) e o id em `espnTeams.ts` (veja `/apis/site/v2/sports/soccer/fifa.wwc/teams`).
+- **Convocações:** adicione os elencos em `src/data/teams/` (um arquivo por grupo, incluído em `CURATED` no `index.ts`). Isso liga automaticamente Busca, Comparar e Minha Seleção. As fotos saem dos scripts `scripts/fetch-*.mjs`. Durante o torneio, a página da seleção usa o elenco da ESPN.
 
 ---
 
 ## Decisões técnicas relevantes
 
-- **Tailwind v3** fixado (v4 tem breaking changes).
-- **Sem Context/Store global** — dados 100% estáticos, sem re-renders.
-- **Tuple `[Team, Team, Team, Team]`** garante 4 times por grupo em compile-time.
-- **Reset em cascata via BFS** ao alterar vencedor no bracket.
-- **`Fixture` (single source of truth)** substituiu `team.games` — `getTeamMatches(slug)` / `getGroupMatches(group)` derivam tudo a partir de `src/data/matches.ts`.
-- **Placares e Minha Seleção** persistidos em `localStorage` (`copa2026:eliminatoria:v1`, `copa2026:myTeam:v1`).
-- **`navigator.clipboard`** requer contexto seguro (HTTPS ou localhost).
-- **Tema dark/light manual** — `prefers-color-scheme` do SO é ignorado.
-- **Fuso BRT fixo** — não configurável.
+- **Tailwind v3** fixado (a v4 tem breaking changes).
+- **Sem Context/Store global.** O estado é local, e os dados ao vivo ficam nos hooks.
+- **Casamento ESPN ↔ dados locais** pelo id do evento ESPN (`espnId`). Como fallback, usa o par de códigos FIFA + data (grupos) ou data + cidade (mata-mata).
+- **Endpoints da ESPN sem CORS** (`/teams/{id}`) não são usados: as cores vêm da core API e o recorde vem da classificação.
+- **Elenco da ESPN** só é usado a partir do início do torneio. Antes disso, ela devolve listas antigas (Copa 2023) rotuladas como 2027.
+- **Polling** só durante o torneio. Fora dele, há uma busca por visita.
+- **Placares manuais e Minha Seleção** ficam no `localStorage` com prefixo `copa2027f:`.
+- **Fuso BRT fixo**, o fuso do país-sede.
 
 ---
 
-## Status
-
-```
-Build:  ✅ limpo
-Lint:   ✅ zero erros
-Testes: — (POC, sem cobertura automatizada)
-```
-
----
-
-*POC desenvolvida com [OpenCode](https://opencode.ai) + Serena MCP.*
+*POC desenvolvida com [OpenCode](https://opencode.ai) + Serena MCP e Claude Code.*

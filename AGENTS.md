@@ -1,8 +1,8 @@
-# Copa 2026 — Agent Instructions
+# Copa do Mundo Feminina 2027 — Agent Instructions
 
 ## Stack
-Vite 8 + React 19 + TypeScript 6 (strict) + Tailwind CSS v3 — SPA 100% estática, sem backend.
-Leia as memories do Serena para contexto completo do projeto antes de começar qualquer tarefa.
+Vite 8 + React 19 + TypeScript 6 (strict) + Tailwind CSS v3 — SPA 100% estática, sem backend (dados ao vivo da API pública da ESPN, liga `fifa.wwc`).
+Leia o `CLAUDE.md` e o `README.md` para o contexto atual. As memories do Serena descrevem a versão da Copa masculina 2026 (tag `copa-2026-masculina`) e servem só como histórico.
 
 ---
 
