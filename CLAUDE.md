@@ -32,6 +32,7 @@ npm run preview    # serve o build de dist/
 - Hooks React sempre **antes** de qualquer `return` antecipado.
 - Nada de biblioteca de animação: use CSS puro (`@keyframes`) ou Tailwind. Gráficos e campo tático são SVG puro.
 - Prefira editar arquivos existentes a criar novos.
+- **Sem backend e sem bolão**, por decisão do dono do projeto (11/dez/2026). Toda funcionalidade tem que caber no navegador: `localStorage`, links compartilháveis ou arquivos gerados no build. Contas, login, ligas, enquetes com votos agregados e push com o app fechado ficam de fora.
 - `.agents/skills/` (registradas em `skills-lock.json`) traz guias de frontend-design, tailwind-design-system e vercel-react-best-practices. Não são skills do Claude Code, mas servem como referência de leitura.
 
 ## Arquitetura
