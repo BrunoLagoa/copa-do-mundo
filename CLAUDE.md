@@ -7,13 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 SPA estática (Vite 8 + React 19 + TypeScript 6 strict + Tailwind CSS **v3**, fixado de propósito) sobre a **Copa do Mundo Feminina 2027** (Brasil, 24/jun–25/jul/2027): 32 seleções, 8 grupos (A–H), 64 jogos e mata-mata a partir das oitavas. É publicada no GitHub Pages. Não há backend: os dados base vivem em constantes TypeScript em `src/data/`, e os dados ao vivo (placares, classificação, mata-mata, notícias, detalhes de partida) vêm direto da **API pública da ESPN** (liga `fifa.wwc`) no browser.
 
 - A versão da Copa masculina 2026 está na tag git `copa-2026-masculina`.
-- O repositório e o base path (`/copa-do-mundo-2026/`) mantiveram o nome antigo.
+- O repositório se chama `copa-do-mundo` (era `copa-do-mundo-2026` até 2026-12-11). O site fica em `https://brunolagoa.github.io/copa-do-mundo/`; o endereço antigo do Pages não redireciona.
 
 ## Comandos
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/copa-do-mundo-2026/  (o base path é obrigatório)
+npm run dev        # http://localhost:5173/copa-do-mundo/  (o base path é obrigatório)
 npm run build      # tsc -b && vite build
 npm run lint       # eslint .
 npm run preview    # serve o build de dist/
@@ -79,7 +79,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 
 ### Roteamento e deploy
 
-- `vite.config.ts` usa `base: '/copa-do-mundo-2026/'`, e `main.tsx` usa `BrowserRouter basename="/copa-do-mundo-2026"`. Os dois precisam mudar juntos se o repo for renomeado.
+- O base path vive só em `vite.config.ts` (`base: '/copa-do-mundo/'`) e precisa bater com o nome do repo. O `BrowserRouter` de `main.tsx` deriva o `basename` de `import.meta.env.BASE_URL`, e `404.html`, `index.html` e o manifest usam caminhos relativos.
 - As rotas são `lazy()` em `src/App.tsx`. Uma rota nova exige o lazy import + `<Route>` e a aba em `components/TabNav.tsx`.
 - No GitHub Pages, o deep link funciona via `public/404.html`, que codifica o path em `?p=/…`, e esse path é restaurado por um script inline em `index.html`.
 - Push em `main` dispara `.github/workflows/deploy.yml`, que roda só `npm ci` + `npm run build` (o lint não roda no CI) e publica `dist/` no Pages.

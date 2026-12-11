@@ -8,7 +8,8 @@ import App from './App.tsx'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-      <BrowserRouter basename="/copa-do-mundo-2026">
+      {/* O basename segue o `base` do vite.config.ts (sem a barra final). */}
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <App />
       </BrowserRouter>
     </ThemeProvider>

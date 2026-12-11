@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Acesse [http://localhost:5173/copa-do-mundo-2026/](http://localhost:5173/copa-do-mundo-2026/). O caminho base segue o nome do repositório no GitHub Pages.
+Acesse [http://localhost:5173/copa-do-mundo/](http://localhost:5173/copa-do-mundo/). O caminho base segue o nome do repositório no GitHub Pages.
 
 ### Outros comandos
 
