@@ -13,9 +13,10 @@ import type { TeamRecord } from '../hooks/useTeamProfile';
 import type { TeamStatsAgg } from '../hooks/useTeamStats';
 import { useTeamProfile } from '../hooks/useTeamProfile';
 import { useTeamStats } from '../hooks/useTeamStats';
-import { useMatchDetails, type PastGame, type TeamStatRow } from '../hooks/useMatchDetails';
+import { useMatchDetails, type TeamStatRow } from '../hooks/useMatchDetails';
 import { espnIdForSlug } from '../data/espnTeams';
 import { Flag } from './Flag';
+import { PastGameRow } from './PastGameRow';
 
 /* ── Helpers visuais ─────────────────────────────────────────────────────── */
 
@@ -128,38 +129,6 @@ function DualCompareBar({
         <div className="transition-all" style={{ width: `${leftPct}%`, backgroundColor: leftColor }} />
         <div className="transition-all" style={{ width: `${100 - leftPct}%`, ...rightBarStyle }} />
       </div>
-    </div>
-  );
-}
-
-function resultColor(r: PastGame['result']): string {
-  if (r === 'W') return 'bg-green-500';
-  if (r === 'L') return 'bg-red-500';
-  return 'bg-gray-400 dark:bg-gray-500';
-}
-
-/** Resultado da ESPN (W/D/L) em PT-BR: V/E/D. */
-const RESULT_PT: Record<NonNullable<PastGame['result']>, { letter: string; label: string }> = {
-  W: { letter: 'V', label: 'Vitória' },
-  D: { letter: 'E', label: 'Empate' },
-  L: { letter: 'D', label: 'Derrota' },
-};
-
-function PastGameRow({ g }: { g: PastGame }) {
-  return (
-    <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
-      <span
-        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${resultColor(g.result)}`}
-        title={g.result ? RESULT_PT[g.result].label : undefined}
-      >
-        {g.result ? RESULT_PT[g.result].letter : '–'}
-        {g.result && <span className="sr-only"> ({RESULT_PT[g.result].label})</span>}
-      </span>
-      {/* A ESPN marca "@" para fora de casa e "vs" para em casa. */}
-      <span className="w-8 shrink-0 text-gray-500 dark:text-gray-400">{g.atVs === '@' ? 'fora' : 'casa'}</span>
-      {g.opponentLogo && <img src={g.opponentLogo} alt="" className="h-3 w-3 shrink-0 object-contain" loading="lazy" />}
-      <span className="truncate" title={g.opponent}>{g.opponent}</span>
-      <span className="ml-auto shrink-0 font-semibold tabular-nums">{g.score}</span>
     </div>
   );
 }

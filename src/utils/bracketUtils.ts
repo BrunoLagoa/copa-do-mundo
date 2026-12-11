@@ -85,7 +85,10 @@ function pickWinner(m: BracketMatch, e: KnockoutMatchData | undefined, picks: Pi
     const t = m.teamA?.name === name ? m.teamA : m.teamB?.name === name ? m.teamB : null;
     return t && !t.isPlaceholder ? t : null;
   };
-  const userPick = present(picks[m.id]);
+  // O palpite só vale com as duas seleções definidas; até lá ele fica guardado
+  // (é por nome) e passa a valer quando a adversária aparecer.
+  const bothReal = Boolean(m.teamA && !m.teamA.isPlaceholder && m.teamB && !m.teamB.isPlaceholder);
+  const userPick = bothReal ? present(picks[m.id]) : null;
   if (userPick) return userPick;
   if (e?.state === 'post' && e.winnerSlot) return present((e.winnerSlot === 'A' ? e.teamA : e.teamB)?.name);
   return null;

@@ -75,3 +75,13 @@ export const FIXTURE_TO_BRACKET_ID: Record<string, string> = Object.fromEntries(
 export const BRACKET_ID_TO_FIXTURE: Record<string, string> = Object.fromEntries(
   Object.entries(FIXTURE_TO_BRACKET_ID).map(([fixtureId, slotId]) => [slotId, fixtureId]),
 );
+
+/**
+ * Rótulo oficial de uma vaga ainda vazia do confronto ("Vencedora do Jogo 49",
+ * "Perdedora do Jogo 61"), para a tela não dizer só "A definir".
+ */
+export function slotSourceLabel(slotId: string, side: 'A' | 'B'): string | null {
+  const f = FIXTURES.find((x) => x.id === BRACKET_ID_TO_FIXTURE[slotId]);
+  if (!f) return null;
+  return side === 'A' ? f.homeTeam : f.awayTeam;
+}

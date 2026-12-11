@@ -102,7 +102,11 @@ export function MatchRow({ match, showDate = false, favoriteSlug = null }: Match
       <div className="w-14 shrink-0 text-center text-xs leading-tight">
         {showDate && <span className="block tabular-nums text-gray-500 dark:text-gray-400">{dayMonth(f.date)}</span>}
         {status}
-        {state === 'in' && <span className="sr-only">ao vivo</span>}
+        {state === 'in' && (
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {`ao vivo: ${f.homeTeam} ${home ?? 0}, ${f.awayTeam} ${away ?? 0}`}
+          </span>
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <TeamLine

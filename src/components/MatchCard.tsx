@@ -1,4 +1,5 @@
 import type { BracketTeam, BracketMatch } from '../types';
+import { slotSourceLabel } from '../data/bracket';
 import { Flag } from './Flag';
 
 interface MatchCardProps {
@@ -12,13 +13,15 @@ interface MatchCardProps {
 
 interface TeamButtonProps {
   team: BracketTeam | null;
+  /** Origem da vaga vazia ("Vencedora do Jogo 49"). */
+  emptyLabel: string | null;
   isWinner: boolean;
   disabled: boolean;
   onClick: () => void;
   isFinal?: boolean;
 }
 
-function TeamButton({ team, isWinner, disabled, onClick, isFinal = false }: TeamButtonProps) {
+function TeamButton({ team, emptyLabel, isWinner, disabled, onClick, isFinal = false }: TeamButtonProps) {
   const base = isFinal
     ? 'w-full flex items-center gap-2.5 px-4 py-3 rounded-xl text-left transition-colors text-base'
     : 'w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors text-sm';
@@ -26,12 +29,13 @@ function TeamButton({ team, isWinner, disabled, onClick, isFinal = false }: Team
   const winner = 'bg-green-50 border border-green-300 font-semibold text-green-900 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-200';
   const normal = 'bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700';
   const empty = 'bg-gray-50 border border-dashed border-gray-200 text-gray-500 cursor-default dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400';
+  // Seleção definida, mas a adversária ainda não: aparece, sem parecer clicável.
+  const waiting = 'bg-gray-50 border border-gray-200 text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200';
 
   if (!team) {
     return (
       <div className={`${base} ${empty}`}>
-        <span className="text-base">—</span>
-        <span>A definir</span>
+        <span className="flex-1 truncate italic">{emptyLabel ?? 'A definir'}</span>
       </div>
     );
   }
@@ -51,7 +55,8 @@ function TeamButton({ team, isWinner, disabled, onClick, isFinal = false }: Team
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`${base} ${isWinner ? winner : normal} ${winnerAnimation} ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
+      title={disabled ? 'Escolha antes quem avança no outro jogo' : undefined}
+      className={`${base} ${isWinner ? winner : disabled ? waiting : normal} ${winnerAnimation} ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
     >
       <Flag emoji={team.flag} className="text-base" />
       <span className="flex-1 truncate">{team.name}</span>
@@ -69,7 +74,10 @@ export function MatchCard({
   isFinal = false,
   isThird = false,
 }: MatchCardProps) {
-  const bothEmpty = match.teamA === null && match.teamB === null;
+  // Só dá para escolher quem avança com as duas seleções definidas: sem isso,
+  // o palpite teria campeã sem adversária na final.
+  const real = (t: BracketTeam | null) => t !== null && !t.isPlaceholder;
+  const canPick = real(match.teamA) && real(match.teamB);
   const finalCardWinnerAnimation = isFinal && winnerTeam ? 'final-card-champion-animate' : '';
   const cardClassName = isFinal
     ? `bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/35 dark:to-gray-900 rounded-2xl border border-amber-300 dark:border-amber-700/70 shadow-md p-5 flex flex-col gap-2.5 ${finalCardWinnerAnimation}`
@@ -104,18 +112,20 @@ export function MatchCard({
 
       <TeamButton
         team={match.teamA}
+        emptyLabel={slotSourceLabel(match.id, 'A')}
         isWinner={winnerTeam?.name === match.teamA?.name}
-        disabled={bothEmpty || match.teamA === null}
+        disabled={!canPick}
         onClick={() => match.teamA && onSelectWinner(match.teamA)}
         isFinal={isFinal}
       />
 
-      <div className={vsClassName}>vs</div>
+      <div className={vsClassName} aria-hidden>×</div>
 
       <TeamButton
         team={match.teamB}
+        emptyLabel={slotSourceLabel(match.id, 'B')}
         isWinner={winnerTeam?.name === match.teamB?.name}
-        disabled={bothEmpty || match.teamB === null}
+        disabled={!canPick}
         onClick={() => match.teamB && onSelectWinner(match.teamB)}
         isFinal={isFinal}
       />

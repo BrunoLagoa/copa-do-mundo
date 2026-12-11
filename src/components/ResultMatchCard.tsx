@@ -2,7 +2,7 @@ import type { BracketTeam, BracketMatch } from '../types';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { BRACKET_ID_TO_FIXTURE } from '../data/bracket';
+import { BRACKET_ID_TO_FIXTURE, slotSourceLabel } from '../data/bracket';
 import { Flag } from './Flag';
 
 interface ResultMatchCardProps {
@@ -16,13 +16,15 @@ interface ResultMatchCardProps {
 
 interface ResultTeamRowProps {
   team: BracketTeam | null;
+  /** Origem da vaga vazia ("Vencedora do Jogo 49"). */
+  emptyLabel?: string | null;
   score: number | null;
   isWinner: boolean;
   dim: boolean; // perdedor de jogo encerrado → esmaecido
   isFinal?: boolean;
 }
 
-function ResultTeamRow({ team, score, isWinner, dim, isFinal = false }: ResultTeamRowProps) {
+function ResultTeamRow({ team, emptyLabel, score, isWinner, dim, isFinal = false }: ResultTeamRowProps) {
   const base = isFinal
     ? 'flex items-center gap-2.5 px-4 py-3 rounded-xl text-base'
     : 'flex items-center gap-2 px-3 py-2 rounded-lg text-sm';
@@ -37,8 +39,7 @@ function ResultTeamRow({ team, score, isWinner, dim, isFinal = false }: ResultTe
   if (!team) {
     return (
       <div className={`${base} ${empty}`}>
-        <span className="text-base">—</span>
-        <span className="flex-1">A definir</span>
+        <span className="flex-1 truncate italic">{emptyLabel ?? 'A definir'}</span>
       </div>
     );
   }
@@ -145,16 +146,18 @@ export function ResultMatchCard({
 
       <ResultTeamRow
         team={match.teamA}
+        emptyLabel={slotSourceLabel(match.id, 'A')}
         score={result?.scoreA ?? null}
         isWinner={isWinnerA}
         dim={dimA}
         isFinal={isFinal}
       />
 
-      <div className={vsClassName}>vs</div>
+      <div className={vsClassName} aria-hidden>×</div>
 
       <ResultTeamRow
         team={match.teamB}
+        emptyLabel={slotSourceLabel(match.id, 'B')}
         score={result?.scoreB ?? null}
         isWinner={isWinnerB}
         dim={dimB}

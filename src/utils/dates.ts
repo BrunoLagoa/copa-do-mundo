@@ -46,6 +46,18 @@ export function fullDate(iso: string): string {
   return `${WEEKDAY_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${longDate(iso)}`;
 }
 
+/** "2027-06-24" → "quinta-feira, 24 de junho". */
+export function weekdayDayMonthLong(iso: string): string {
+  const [y, m, d] = parts(iso);
+  return `${WEEKDAY_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${dayMonthLong(iso)}`;
+}
+
+/** "2027-06-24" → "quinta-feira". */
+export function weekdayLong(iso: string): string {
+  const [y, m, d] = parts(iso);
+  return WEEKDAY_LONG[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+
 /** "2027-07-10" → "sáb". */
 export function weekdayShort(iso: string): string {
   const [y, m, d] = parts(iso);
