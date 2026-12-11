@@ -1,6 +1,6 @@
 import type { BracketMatch, BracketTeam, Round } from '../types';
 import { FIXTURES } from './matches';
-import { formatShortDate } from '../utils/matchDate';
+import { weekdayDayMonth } from '../utils/dates';
 
 /**
  * Chaveamento da fase eliminatória — 16 seleções (oitavas → final), 16 jogos.
@@ -56,7 +56,7 @@ export const ROUNDS: Round[] = ROUND_LAYOUT.map((round) => ({
       id: `${round.id}-${i + 1}`,
       teamA: seedFor(f.homeTeam, f.homePlaceholder),
       teamB: seedFor(f.awayTeam, f.awayPlaceholder),
-      date: formatShortDate(f.date),
+      date: weekdayDayMonth(f.date), // "sáb, 10/7", como no resto do app
       time: f.time ?? '',
       city: f.city,
       next: next
@@ -69,4 +69,9 @@ export const ROUNDS: Round[] = ROUND_LAYOUT.map((round) => ({
 /** Mapeamento fixtureId (M49…M64) → bracketSlotId (ro16-1…final-1). */
 export const FIXTURE_TO_BRACKET_ID: Record<string, string> = Object.fromEntries(
   ROUND_LAYOUT.flatMap((round) => round.fixtures.map((fixtureId, i) => [fixtureId, `${round.id}-${i + 1}`])),
+);
+
+/** O inverso: bracketSlotId (ro16-1…) → fixtureId (M49…). */
+export const BRACKET_ID_TO_FIXTURE: Record<string, string> = Object.fromEntries(
+  Object.entries(FIXTURE_TO_BRACKET_ID).map(([fixtureId, slotId]) => [slotId, fixtureId]),
 );

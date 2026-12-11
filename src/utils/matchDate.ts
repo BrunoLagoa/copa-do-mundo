@@ -1,6 +1,7 @@
 import { FIXTURES } from '../data/matches';
 import { TOURNAMENT, todayBRT } from '../data/tournament';
 import type { Fixture, GroupId, MatchPhase } from '../types';
+import { dayMonthName } from './dates';
 
 /** Texto exibido quando a FIFA ainda não divulgou o horário do jogo. */
 export const TIME_TBD_LABEL = 'A definir';
@@ -57,6 +58,36 @@ export function isFixturePast(f: Fixture): boolean {
 }
 
 // ─── Lookups ────────────────────────────────────────────────────────────────
+
+/** Número oficial do jogo ("M49" → 49). */
+export function matchNumber(f: Pick<Fixture, 'id'>): number {
+  return Number(f.id.slice(1));
+}
+
+/** Rota da página do jogo ("M1" → "/jogo/1"). */
+export function matchPath(f: Pick<Fixture, 'id'>): string {
+  return `/jogo/${matchNumber(f)}`;
+}
+
+const BY_NUMBER = new Map(FIXTURES.map((f) => [matchNumber(f), f]));
+
+/** Jogo pelo número oficial (1–64), ou null. */
+export function fixtureByNumber(n: number): Fixture | null {
+  return BY_NUMBER.get(n) ?? null;
+}
+
+/** "Grupo A · Rodada 1" ou "Oitavas de final". */
+export function matchStageLabel(f: Fixture): string {
+  if (f.phase === 'group') return `Grupo ${f.group} · Rodada ${f.matchday}`;
+  const labels: Partial<Record<MatchPhase, string>> = {
+    'round-of-16': 'Oitavas de final',
+    quarter: 'Quartas de final',
+    semi: 'Semifinal',
+    third: 'Disputa do 3º lugar',
+    final: 'Final',
+  };
+  return labels[f.phase] ?? '';
+}
 
 export function getTeamMatches(slug: string): Fixture[] {
   return FIXTURES.filter((f) => f.homeSlug === slug || f.awaySlug === slug).sort(
@@ -174,14 +205,9 @@ export interface MatchEntry {
   status: MatchStatus;
 }
 
-const MONTH_PT: Record<number, string> = {
-  0: 'Jan', 1: 'Fev', 2: 'Mar', 3: 'Abr', 4: 'Mai', 5: 'Jun',
-  6: 'Jul', 7: 'Ago', 8: 'Set', 9: 'Out', 10: 'Nov', 11: 'Dez',
-};
 
 export function formatShortDate(iso: string): string {
-  const [, mm, dd] = iso.split('-');
-  return `${parseInt(dd, 10)} ${MONTH_PT[parseInt(mm, 10) - 1]}`;
+  return dayMonthName(iso);
 }
 
 function phaseLabel(f: Fixture): string {

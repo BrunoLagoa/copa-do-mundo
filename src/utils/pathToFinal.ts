@@ -7,7 +7,7 @@
 
 import type { Fixture, GroupId, MatchPhase } from '../types';
 import { FIXTURES } from '../data/matches';
-import { FIXTURE_TO_BRACKET_ID, ROUNDS } from '../data/bracket';
+import { BRACKET_ID_TO_FIXTURE, FIXTURE_TO_BRACKET_ID, ROUNDS } from '../data/bracket';
 
 export interface PathStep {
   round: string;
@@ -24,11 +24,10 @@ const ROUND_LABEL: Partial<Record<MatchPhase, string>> = {
 };
 
 const FIXTURE_BY_ID = new Map(FIXTURES.map((f) => [f.id, f]));
-const BRACKET_TO_FIXTURE = new Map(Object.entries(FIXTURE_TO_BRACKET_ID).map(([fx, slot]) => [slot, fx]));
 const SLOTS = ROUNDS.flatMap((r) => r.matches);
 const SLOT_BY_ID = new Map(SLOTS.map((m) => [m.id, m]));
 
-const fixtureOfSlot = (slotId: string) => FIXTURE_BY_ID.get(BRACKET_TO_FIXTURE.get(slotId) ?? '');
+const fixtureOfSlot = (slotId: string) => FIXTURE_BY_ID.get(BRACKET_ID_TO_FIXTURE[slotId] ?? '');
 
 /** "1º do Grupo C" → "1º C". */
 const shortSeed = (name: string) => name.replace(/ do Grupo /, ' ');

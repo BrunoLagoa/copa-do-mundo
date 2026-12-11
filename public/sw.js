@@ -4,11 +4,20 @@
  * app); chamadas externas (ESPN) sempre vão direto à rede, nunca são cacheadas.
  */
 
-// Nome novo a cada torneio: o `activate` apaga os caches antigos (shell de 2026).
-const CACHE = 'copa2027f-shell-v1';
+// Nome novo a cada torneio ou correção do shell: o `activate` apaga os caches antigos.
+// v2: o v1 guardava respostas de erro (404) e não tinha a página inicial para o modo offline.
+const CACHE = 'copa2027f-shell-v2';
+/** Página inicial (o mesmo app de toda rota): fallback das navegações sem rede. */
+const SHELL = new URL('./', self.registration.scope).href;
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.add(SHELL))
+      .catch(() => {})
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -30,12 +39,22 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        // Só guarda resposta boa: um 404 no cache viraria "página quebrada" offline.
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
         return res;
       })
-      .catch(() =>
-        caches.match(req).then((cached) => cached || caches.match(`${self.registration.scope}index.html`)),
-      ),
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        // Sem rede e sem cópia desta rota: abre o app pela página inicial (o roteador resolve a rota).
+        if (req.mode === 'navigate') {
+          const shell = await caches.match(SHELL);
+          if (shell) return shell;
+        }
+        return Response.error();
+      }),
   );
 });

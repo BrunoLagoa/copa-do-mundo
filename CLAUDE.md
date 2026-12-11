@@ -21,7 +21,7 @@ npm run preview    # serve o build de dist/
 ```
 
 - Use **npm** (o CI roda `npm ci` com Node 24); o `pnpm-lock.yaml` existe e é mantido em dia (`pnpm install --lockfile-only`), mas não é o lockfile usado no deploy.
-- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento e o link compartilhável. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
+- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento, o link compartilhável, as datas e as rotas/dados estruturados das páginas de jogo. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
 - `tsconfig.app.json` liga `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` (importe tipos com `import type`) e `erasableSyntaxOnly` (sem `enum`, `namespace` nem parameter properties).
 - O ESLint aplica `react-hooks/purity`: nada de `Date.now()` direto no render. Use helpers como `todayBRT()`.
 - Os scripts em `scripts/*.mjs` (`npm run fetch-avatars`, `node scripts/fetch-espn-avatars.mjs`) **geram** `src/data/playerPhotos.ts` e `src/data/playerPhotosEspn.ts`. Hoje os dois estão vazios, à espera das convocações. Não edite à mão.
@@ -89,8 +89,8 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 - O base path vive só em `vite.config.ts` (`base: '/copa-do-mundo/'`) e precisa bater com o nome do repo. O `BrowserRouter` de `main.tsx` deriva o `basename` de `import.meta.env.BASE_URL`, e `404.html`, `index.html` e o manifest usam caminhos relativos.
 - As rotas são `lazy()` em `src/App.tsx`. Uma rota nova exige:
   - o lazy import e o `<Route>` no `App.tsx`;
-  - o destino em `components/TabNav.tsx` (`PRIMARY` ou `SECONDARY`);
-  - título e descrição em `src/data/routeMeta.ts`.
+  - o destino em `components/TabNav.tsx` (`PRIMARY` ou `SECONDARY`), se for uma aba (rotas de detalhe como `/team/:slug` e `/jogo/:numero` não entram);
+  - título e descrição em `src/data/routeMeta.ts`, e a rota em `prerenderRoutes()` para ter HTML próprio no build.
 - **Navegação:** no desktop, abas no topo (`TabNav`): Início, Jogos, Grupos, Chave, a seleção favorita e as secundárias. No celular, barra inferior (`BottomNav`) com Início, Jogos, Grupos, Chave e "Mais", um `<dialog>` com a favorita no topo.
   - "Grupos" reúne grupos e classificação: `/classificacao` redireciona para `/grupos`.
   - "Chave" reúne `/knockout` (oficial) e `/bracket` (palpite), com o `BracketModeSwitch`.
@@ -104,11 +104,15 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - Os UIDs são estáveis (`M1@copa2027f`): preencher `time` em `matches.ts` e publicar atualiza a agenda de quem assinou.
   - `utils/calendar.ts` também roda no Node (build): nada de DOM ali.
 - **SEO e prévias:** o plugin `seoPages` (`vite.config.ts`) gera no build um HTML por rota de `prerenderRoutes()`, em `rota.html` e `rota/index.html`. Cada um tem título, descrição, canonical e Open Graph (`public/og.jpg`, 1200×630). O plugin também gera o `sitemap.xml`.
+  - As 64 páginas de jogo levam também dados estruturados `SportsEvent` (`matchJsonLd` em `routeMeta.ts`). Vaga ainda sem seleção não vira `homeTeam`/`awayTeam`.
+- **Página do jogo (`/jogo/1` … `/jogo/64`, `MatchPage`):** placar ou horário, ficha do jogo, detalhes da ESPN (`MatchDetailsPanel`), o grupo ou o que está em jogo no mata-mata, e os jogos vizinhos.
+  - O número é o oficial da FIFA. Use `matchPath`, `matchNumber`, `fixtureByNumber` e `matchStageLabel` (`utils/matchDate.ts`), nunca a URL montada à mão.
+  - Linkam para ela: `MatchRow` (Início), os cards de `/jogos`, a lista de jogos da seleção, os jogos do `GroupCard`, o quadro oficial (`ResultMatchCard`) e a análise do confronto.
   - Assim as rotas respondem 200, em vez de cair no 404.
   - No navegador, `useRouteMeta` (`App.tsx`) troca o `<title>` a cada rota.
 - No GitHub Pages, as rotas dinâmicas (`/player/…`) ainda dependem do `public/404.html`. Ele codifica o path em `?p=/…`, que um script inline em `index.html` restaura. O mesmo script tira a barra final (`/jogos/` → `/jogos`).
 - Push em `main` dispara `.github/workflows/deploy.yml`, que roda `npm ci`, `npm run lint`, `npm test` e `npm run build` (Node 24) e publica `dist/` no Pages. Lint ou teste falhando bloqueia o deploy.
-- `public/sw.js` (PWA) só é registrado em produção. É network-first para assets do mesmo origin e nunca cacheia a ESPN. Troque o nome de `CACHE` quando o shell mudar de torneio.
+- `public/sw.js` (PWA) só é registrado em produção. É network-first para assets do mesmo origin e nunca cacheia a ESPN. Só guarda resposta `ok`, e a navegação sem rede cai na página inicial em cache (`SHELL`). Troque o nome de `CACHE` (hoje `copa2027f-shell-v2`) quando o shell mudar de torneio ou quando corrigir o próprio SW.
 
 ### Estado do cliente
 
@@ -126,8 +130,9 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - Desempate pelos critérios da Copa Feminina 2023, porque o regulamento de 2027 ainda não saiu: pontos, saldo, gols e, entre as empatadas, pontos, saldo e gols.
   - O empate que sobra (fair play e sorteio, no torneio) a pessoa resolve (`ties`). Se o regulamento de 2027 mudar a ordem, ajuste `rankGroup` e os testes.
   - O palpite inteiro cabe num link curto `?s=1.…` (`encodeSim`) e fica em `…:simulador:v1`. Links antigos `?b=` (só o mata-mata, base64url) ainda abrem.
+  - **Imagem do palpite (`PalpiteImage`):** um SVG de 1080×1350 (campeã, pódio, 1º de cada grupo) desenhado com `FlagInSvg`, convertido em PNG no navegador por `utils/svgImage.ts`. No celular vai pela folha de compartilhamento (`utils/share.ts`); no computador, baixar (`utils/download.ts`) ou copiar. O SVG precisa ser autocontido: atributos em vez de classes, fontes do sistema, nada externo. A imagem diz "palpite" em destaque e só mostra o que a pessoa escolheu.
 - `useSimulation` junta o palpite com os resultados reais e o quadro, e é usado também pelo card do Início. `resolveBracket` (`utils/bracketUtils.ts`) propaga os vencedores; o reset em cascata usa BFS sobre `next`.
-- Eliminatórias e Simulador usam o mesmo `BracketBoard`, que se alinha sozinho, sem offsets fixos. A disputa do 3º lugar vai em `finalExtra`.
+- Eliminatórias e Simulador usam o mesmo `BracketBoard`, que se alinha sozinho, sem offsets fixos. A disputa do 3º lugar vai em `finalExtra`. Abaixo de 640 px ele mostra uma fase por vez, com abas, em vez da rolagem lateral.
 
 ### Tema e estilo
 
@@ -136,6 +141,9 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 - **Legibilidade:**
   - Texto secundário é `text-gray-500 dark:text-gray-400` (≥ 4,5:1). Não use `text-gray-400` sem par escuro nem `dark:text-gray-500` em texto.
   - O piso é `text-xs` (12 px). Exceções de 10 px só para glifos em bolinhas, eixo de gráfico, unidade da contagem regressiva e selo de vídeo.
+- **Dados alinhados:** lista com campos que se repetem linha a linha (fase, dia, data, cidade, placar) vai em colunas reais. Use `<table>`, grid com colunas fixas ou `subgrid`, com `tabular-nums`. Não use texto corrido com "·", que desalinha quando as larguras variam. Confira em 1440 px e 390 px.
+- **Datas na interface:** use `utils/dates.ts` (`dayMonth` "10/7", `weekdayShort` "sáb", `weekdayDayMonth` "sáb, 10/7", `dayMonthName` "24 jun", `dayMonthLong`, `fullDate`, `timeAgo`). Não crie cópias locais.
+- Ícones são do `lucide-react`. Não use emoji como ícone, exceto nas medalhas da artilharia e no marcador de gol da linha do tempo.
 - **Bandeiras:**
   - Renderize sempre com `<Flag emoji={...} />` (`components/Flag.tsx`, SVGs do `country-flag-icons`), nunca o emoji cru: o Windows não desenha bandeira emoji.
   - Os dados continuam em emoji. Uma seleção nova precisa entrar no mapa `FLAGS` de `Flag.tsx`.

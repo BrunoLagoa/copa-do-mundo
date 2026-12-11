@@ -8,12 +8,18 @@
  * Sem dados inventados: só o que o app mostra (datas, grupos, sedes).
  */
 
+import type { Fixture } from '../types';
 import { DEFINED_TEAMS, type TeamRef } from './groups';
+import { FIXTURES } from './matches';
 import { TOURNAMENT } from './tournament';
+import { fullDate } from '../utils/dates';
+import { fixtureByNumber, matchNumber, matchPath, matchStageLabel } from '../utils/matchDate';
 
 export interface RouteMeta {
   title: string;
   description: string;
+  /** Página de jogo: o build acrescenta os dados estruturados (SportsEvent). */
+  fixtureId?: string;
 }
 
 const SITE = TOURNAMENT.name;
@@ -60,12 +66,56 @@ function teamMeta(t: TeamRef): RouteMeta {
   };
 }
 
+function matchMeta(f: Fixture): RouteMeta {
+  const stage = f.phase === 'group' ? `fase de grupos (Grupo ${f.group}, rodada ${f.matchday})` : matchStageLabel(f).toLowerCase();
+  const day = fullDate(f.date);
+  const when = `${day[0].toUpperCase()}${day.slice(1)}, ${f.time ? `às ${f.time} (horário de Brasília)` : 'horário a definir'}`;
+  return {
+    title: `${f.homeTeam} × ${f.awayTeam} · ${matchStageLabel(f)} · ${SITE}`,
+    description: `Jogo ${matchNumber(f)} da ${SITE}: ${f.homeTeam} × ${f.awayTeam}, ${stage}. ${when}. Local: ${f.venue}, ${f.city}.`,
+    fixtureId: f.id,
+  };
+}
+
+/**
+ * Dados estruturados (schema.org SportsEvent) de um jogo, para a busca.
+ * Só o que está nos dados oficiais: vaga ainda sem seleção não vira "time".
+ */
+export function matchJsonLd(fixtureId: string, url: string): Record<string, unknown> | null {
+  const f = FIXTURES.find((x) => x.id === fixtureId);
+  if (!f) return null;
+  const team = (name: string, slug: string) => (slug === 'tbd' ? undefined : { '@type': 'SportsTeam', name });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SportsEvent',
+    name: `${f.homeTeam} × ${f.awayTeam} · ${SITE}`,
+    description: matchMeta(f).description,
+    sport: 'Futebol',
+    startDate: f.time ? `${f.date}T${f.time}:00-03:00` : f.date,
+    eventStatus: 'https://schema.org/EventScheduled',
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: {
+      '@type': 'Place',
+      name: f.venue,
+      address: { '@type': 'PostalAddress', addressLocality: f.city, addressCountry: 'BR' },
+    },
+    homeTeam: team(f.homeTeam, f.homeSlug),
+    awayTeam: team(f.awayTeam, f.awaySlug),
+    url,
+  };
+}
+
 /** Meta de um pathname do app (sem o base path). Rotas desconhecidas → padrão. */
 export function routeMeta(pathname: string): RouteMeta {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   if (path === '/classificacao') return STATIC_ROUTE_META['/grupos'];
   const fixed = STATIC_ROUTE_META[path];
   if (fixed) return fixed;
+  const match = /^\/jogo\/(\d+)$/.exec(path);
+  if (match) {
+    const f = fixtureByNumber(Number(match[1]));
+    if (f) return matchMeta(f);
+  }
   const team = /^\/team\/([^/]+)$/.exec(path);
   if (team) {
     const t = TEAM_BY_SLUG.get(team[1]);
@@ -81,10 +131,15 @@ export function canonicalPath(pathname: string): string {
 
 /** Todas as rotas que ganham HTML próprio no build (sem o base path). */
 export function prerenderRoutes(): string[] {
-  return [...Object.keys(STATIC_ROUTE_META), '/classificacao', ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`)];
+  return [
+    ...Object.keys(STATIC_ROUTE_META),
+    '/classificacao',
+    ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`),
+    ...FIXTURES.map(matchPath),
+  ];
 }
 
 /** Rotas listadas no sitemap (sem redirecionamentos). */
 export function sitemapRoutes(): string[] {
-  return ['/', ...Object.keys(STATIC_ROUTE_META), ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`)];
+  return ['/', ...Object.keys(STATIC_ROUTE_META), ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`), ...FIXTURES.map(matchPath)];
 }

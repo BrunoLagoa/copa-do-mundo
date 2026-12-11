@@ -5,14 +5,14 @@
  * mesmas 32 seleções em duas telas.
  */
 
-import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import type { Group, GroupId } from '../types';
 import type { StandingRow } from '../hooks/useStandings';
-import { getGroupMatches } from '../utils/matchDate';
+import { getGroupMatches, matchNumber, matchPath } from '../utils/matchDate';
 import { groupScenarios, type QualStatus } from '../utils/qualification';
 import { Flag } from './Flag';
+import { dayMonth } from '../utils/dates';
 
 interface GroupCardProps {
   group: Group;
@@ -26,11 +26,8 @@ interface GroupCardProps {
   favoriteSlug?: string | null;
   /** Card estreito (grade de 4 colunas no desktop): esconde V/E/D a partir de xl. */
   dense?: boolean;
-}
-
-function formatShortDate(iso: string): string {
-  const [, mm, dd] = iso.split('-');
-  return `${parseInt(dd, 10)}/${parseInt(mm, 10)}`;
+  /** Página de jogo: destaca este jogo na lista do grupo. */
+  currentMatchId?: string;
 }
 
 // ─── Tabela ──────────────────────────────────────────────────────────────────
@@ -135,7 +132,7 @@ function ScenarioFooter({ rows }: { rows: StandingRow[] }) {
 
 // ─── Jogos do grupo ──────────────────────────────────────────────────────────
 
-function GroupSchedule({ groupId }: { groupId: string }) {
+function GroupSchedule({ groupId, currentMatchId }: { groupId: string; currentMatchId?: string }) {
   const matches = getGroupMatches(groupId as GroupId);
   if (matches.length === 0) return null;
   const anyTime = matches.some((m) => m.time);
@@ -149,36 +146,46 @@ function GroupSchedule({ groupId }: { groupId: string }) {
           </span>
         )}
       </p>
-      {/* data | mandante (bandeira junto do ×) | × | visitante — os nomes cortam pelas bordas */}
-      <div
-        className="gap-x-1.5 gap-y-1"
-        style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto minmax(0,1fr)', alignItems: 'center' }}
-      >
-        {matches.map((m) => (
-          <Fragment key={m.id}>
-            <span className="text-xs tabular-nums text-gray-500 dark:text-gray-400 leading-tight">
-              {formatShortDate(m.date)}
-              {m.time && <span className="block font-bold text-green-700 dark:text-green-400">{m.time}</span>}
-            </span>
-            <span className="flex min-w-0 items-center justify-end gap-1 text-xs text-gray-700 dark:text-gray-300" title={m.homeTeam}>
-              <span className="truncate">{m.homeTeam}</span>
-              <Flag emoji={m.homeFlag} />
-            </span>
-            <span className="text-xs text-gray-400 dark:text-gray-500 select-none" aria-hidden>×</span>
-            <span className="flex min-w-0 items-center gap-1 text-xs text-gray-700 dark:text-gray-300" title={m.awayTeam}>
-              <Flag emoji={m.awayFlag} />
-              <span className="truncate">{m.awayTeam}</span>
-            </span>
-          </Fragment>
-        ))}
-      </div>
+      {/* data | mandante (bandeira junto do ×) | × | visitante. Cada linha é um link
+          para a página do jogo e herda as colunas da lista (subgrid): tudo alinha. */}
+      <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-1.5">
+        {matches.map((m) => {
+          const current = m.id === currentMatchId;
+          return (
+            <li key={m.id} className="col-span-4 grid grid-cols-subgrid">
+              <Link
+                to={matchPath(m)}
+                aria-current={current ? 'page' : undefined}
+                aria-label={`Jogo ${matchNumber(m)}: ${m.homeTeam} × ${m.awayTeam}, ${dayMonth(m.date)}`}
+                className={`col-span-4 grid grid-cols-subgrid items-center rounded py-0.5 transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:hover:bg-gray-700/60 ${
+                  current ? 'bg-amber-50 font-semibold dark:bg-amber-900/20' : ''
+                }`}
+              >
+                <span className="pl-1 text-right text-xs tabular-nums leading-tight text-gray-500 dark:text-gray-400">
+                  {dayMonth(m.date)}
+                  {m.time && <span className="block font-bold text-green-700 dark:text-green-400">{m.time}</span>}
+                </span>
+                <span className="flex min-w-0 items-center justify-end gap-1 text-xs text-gray-700 dark:text-gray-300" title={m.homeTeam}>
+                  <span className="truncate">{m.homeTeam}</span>
+                  <Flag emoji={m.homeFlag} />
+                </span>
+                <span className="text-xs text-gray-400 dark:text-gray-500 select-none" aria-hidden>×</span>
+                <span className="flex min-w-0 items-center gap-1 pr-1 text-xs text-gray-700 dark:text-gray-300" title={m.awayTeam}>
+                  <Flag emoji={m.awayFlag} />
+                  <span className="truncate">{m.awayTeam}</span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
 // ─── Card ────────────────────────────────────────────────────────────────────
 
-export function GroupCard({ group, rows, started, hostSlugs, favoriteSlug = null, dense = false }: GroupCardProps) {
+export function GroupCard({ group, rows, started, hostSlugs, favoriteSlug = null, dense = false, currentMatchId }: GroupCardProps) {
   // No card estreito (4 colunas, xl), V/E/D somem para os nomes caberem.
   const wdl = dense ? 'xl:hidden' : '';
   return (
@@ -216,7 +223,7 @@ export function GroupCard({ group, rows, started, hostSlugs, favoriteSlug = null
         </tbody>
       </table>
       <ScenarioFooter rows={rows} />
-      <GroupSchedule groupId={group.id} />
+      <GroupSchedule groupId={group.id} currentMatchId={currentMatchId} />
     </section>
   );
 }

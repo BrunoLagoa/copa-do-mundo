@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BellRing, CheckCircle, ChevronDown, Clock, Landmark, MapPin, Radio, Star, Trophy } from 'lucide-react';
+import { Bell, BellRing, CalendarX, CheckCircle, ChevronDown, ChevronRight, Clock, Landmark, MapPin, Radio, Star, Trophy } from 'lucide-react';
 import {
   buildMatchList,
   getFixturesByPhase,
@@ -8,8 +8,10 @@ import {
 } from '../utils/matchDate';
 import { FIXTURES } from '../data/matches';
 import { CalendarSubscribe } from './CalendarSubscribe';
+import { timeAgo } from '../utils/dates';
 import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
 import { useLiveScores, type LiveScore } from '../hooks/useLiveScores';
+import { matchPath } from '../utils/matchDate';
 import { useKnockoutBracket, type KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { useGoalAlertsPref, type GoalAlertsState } from '../hooks/useGoalAlerts';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
@@ -218,9 +220,9 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
   );
 }
 
-// ─── MatchCard ───────────────────────────────────────────────────────────────
+// ─── GameCard: card de jogo em /jogos (o do chaveamento é components/MatchCard) ───
 
-interface MatchCardProps {
+interface GameCardProps {
   match: MatchEntry;
   displayHome: number | null;
   displayAway: number | null;
@@ -230,7 +232,7 @@ interface MatchCardProps {
   isFavorite?: boolean;
 }
 
-function MatchCard({ match, displayHome, displayAway, live, meta, isFavorite = false }: MatchCardProps) {
+function GameCard({ match, displayHome, displayAway, live, meta, isFavorite = false }: GameCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const isLiveNow = Boolean(live?.isLive);
   // Detalhes da ESPN existem para qualquer jogo com event id (inclui futuros).
@@ -279,16 +281,25 @@ function MatchCard({ match, displayHome, displayAway, live, meta, isFavorite = f
       </div>
 
       {/* Toggle de detalhes ESPN — gols, cartões, estatísticas */}
-      {canShowDetails && (
-        <button
-          onClick={() => setShowDetails((v) => !v)}
-          className="w-full flex items-center justify-center gap-1 py-1.5 border-t border-gray-100 dark:border-gray-700 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-          aria-expanded={showDetails}
+      <div className={`grid border-t border-gray-100 dark:border-gray-700 ${canShowDetails ? 'grid-cols-2 divide-x divide-gray-100 dark:divide-gray-700' : 'grid-cols-1'}`}>
+        {canShowDetails && (
+          <button
+            type="button"
+            onClick={() => setShowDetails((v) => !v)}
+            className="flex items-center justify-center gap-1 py-1.5 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+            aria-expanded={showDetails}
+          >
+            {showDetails ? 'Ocultar detalhes' : 'Detalhes'}
+            <ChevronDown size={12} className={`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
+          </button>
+        )}
+        <Link
+          to={matchPath({ id: match.key })}
+          className="flex items-center justify-center gap-1 py-1.5 text-xs font-semibold uppercase tracking-wider text-green-700 dark:text-green-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
         >
-          {showDetails ? 'Ocultar detalhes' : 'Detalhes'}
-          <ChevronDown size={12} className={`transition-transform ${showDetails ? 'rotate-180' : ''}`} />
-        </button>
-      )}
+          Página do jogo <ChevronRight size={12} aria-hidden />
+        </Link>
+      </div>
 
       {/* Painel de detalhes ESPN */}
       {canShowDetails && showDetails && detailsEntry && (
@@ -336,7 +347,7 @@ function DateGroup({ date, games, cardProps }: { date: string; games: MatchEntry
       </h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
         {games.map((m) => (
-          <MatchCard key={m.key} match={m} {...cardProps(m)} />
+          <GameCard key={m.key} match={m} {...cardProps(m)} />
         ))}
       </div>
     </section>
@@ -354,14 +365,6 @@ const KO_DATES_INITIAL = 3;
 const KO_DATES_STEP = 3;
 
 // ─── Barra de status ao vivo ─────────────────────────────────────────────────
-
-function timeAgo(date: Date): string {
-  const s = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
-  if (s < 60) return `há ${s}s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `há ${m}min`;
-  return `há ${Math.round(m / 60)}h`;
-}
 
 function LiveStatusBar({ state, alerts }: { state: ReturnType<typeof useLiveScores>; alerts: GoalAlertsState }) {
   const [, setTick] = useState(0);
@@ -582,7 +585,7 @@ export function GamesView() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
             {todayGames.map((m) => (
-              <MatchCard key={m.key} match={m} {...cardProps(m)} />
+              <GameCard key={m.key} match={m} {...cardProps(m)} />
             ))}
           </div>
         </section>
@@ -668,7 +671,7 @@ export function GamesView() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
                     {g.games.map((m) => (
-                      <MatchCard key={m.key} match={m} {...cardProps(m)} />
+                      <GameCard key={m.key} match={m} {...cardProps(m)} />
                     ))}
                   </div>
                 </div>
@@ -694,7 +697,7 @@ export function GamesView() {
       {/* Vazio */}
       {!hasAnyContent && (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <span className="text-5xl mb-4">⚽</span>
+          <CalendarX size={44} className="mb-4 text-gray-400 dark:text-gray-500" aria-hidden />
           <p className="text-gray-500 dark:text-gray-400 text-sm">
             Nenhum jogo programado no momento.
           </p>

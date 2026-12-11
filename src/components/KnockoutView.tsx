@@ -104,11 +104,11 @@ export function KnockoutView() {
           thirdMatch && (
             <div className="flex flex-col items-center gap-2">
               <div className="flex flex-col items-center gap-0.5 text-center">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
-                  <span aria-hidden>🥉</span> Disputa do 3º lugar
+                <h3 className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
+                  Disputa do 3º lugar
                 </h3>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Perdedores das semifinais
+                  Perdedoras das semifinais
                 </p>
               </div>
               <ResultMatchCard

@@ -7,17 +7,7 @@
 
 import { Newspaper, ExternalLink, Radio } from 'lucide-react';
 import { useFootballNews, type NewsArticle } from '../hooks/useFootballNews';
-
-function timeAgo(date: Date | null): string {
-  if (!date) return '';
-  const s = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
-  if (s < 60) return `há ${s}s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `há ${m}min`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `há ${h}h`;
-  return `há ${Math.round(h / 24)}d`;
-}
+import { timeAgo } from '../utils/dates';
 
 // ─── Manchete em destaque ─────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ClipboardList, Search } from 'lucide-react';
 import { GROUPS } from './data/groups';
 import { HAS_SQUADS } from './data/teams';
 import { Header } from './components/Header';
@@ -20,6 +20,7 @@ const PlayerSearchView = lazy(() => import('./components/PlayerSearchView').then
 const RankingsView = lazy(() => import('./components/RankingsView').then((m) => ({ default: m.RankingsView })));
 const PlayerComparatorView = lazy(() => import('./components/PlayerComparatorView').then((m) => ({ default: m.PlayerComparatorView })));
 const MyTeamView = lazy(() => import('./components/MyTeamView').then((m) => ({ default: m.MyTeamView })));
+const MatchPage = lazy(() => import('./components/MatchPage').then((m) => ({ default: m.MatchPage })));
 const NewsView = lazy(() => import('./components/NewsView').then((m) => ({ default: m.NewsView })));
 
 function RouteFallback() {
@@ -34,7 +35,7 @@ function RouteFallback() {
 function SquadsPending() {
   return (
     <div className="mx-auto max-w-md px-4 py-16 text-center">
-      <span className="text-4xl" aria-hidden>📋</span>
+      <ClipboardList size={36} className="mx-auto text-gray-400 dark:text-gray-500" aria-hidden />
       <h2 className="mt-3 text-lg font-bold text-gray-900 dark:text-gray-100">Em breve</h2>
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
         Busca, comparador de jogadoras e Minha Seleção voltam quando as seleções
@@ -116,6 +117,7 @@ function AppRoutes() {
             <Route path="/bracket" element={<BracketView />} />
             <Route path="/knockout" element={<KnockoutView />} />
             <Route path="/jogos" element={<GamesView />} />
+            <Route path="/jogo/:numero" element={<MatchPage />} />
             <Route path="/noticias" element={<NewsView />} />
             <Route path="/busca" element={HAS_SQUADS ? <PlayerSearchView /> : <SquadsPending />} />
             <Route path="/destaques" element={<RankingsView />} />

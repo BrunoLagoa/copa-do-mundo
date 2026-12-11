@@ -49,8 +49,9 @@ function FormDots({ form }: { form: string | null }) {
   const color = (c: string) =>
     c === 'W' ? 'bg-green-500' : c === 'L' ? 'bg-red-500' : 'bg-gray-400 dark:bg-gray-500';
   const label = (c: string) => (c === 'W' ? 'Vitória' : c === 'L' ? 'Derrota' : 'Empate');
+  // A ESPN manda W/D/L; o leitor de tela recebe os resultados por extenso.
   return (
-    <div className="flex items-center gap-0.5" aria-label={`Forma recente: ${form}`}>
+    <div className="flex items-center gap-0.5" role="img" aria-label={`Forma recente: ${form.split('').map(label).join(', ').toLowerCase()}`}>
       {form.split('').map((c, i) => (
         <span key={i} className={`h-1.5 w-1.5 rounded-full ${color(c)}`} title={label(c)} />
       ))}
@@ -757,7 +758,8 @@ export function MatchDetailsPanel({ live, homeName, awayName, info }: { live: Li
           <Divider label="Estatísticas" />
           <DetailedStats rows={details.boxStats} />
         </>
-      ) : live.stats ? (
+      ) : live.stats && [live.stats.home, live.stats.away].some((t) => Object.values(t).some((v) => v != null)) ? (
+        // Antes do jogo a ESPN manda as estatísticas vazias: sem números, sem seção.
         <>
           <Divider label="Estatísticas" />
           <StatsBlock home={live.stats.home} away={live.stats.away} />

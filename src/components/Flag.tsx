@@ -3,6 +3,7 @@ import {
   KP, KR, MA, MW, MX, NL, NO, NZ, PH, SE, SV, US, VE, ZA,
 } from 'country-flag-icons/react/3x2';
 import type { ComponentType, SVGAttributes } from 'react';
+import { flagCode } from '../utils/flagCode';
 
 /**
  * Bandeira em SVG a partir do emoji guardado nos dados (🇧🇷, 🏴󠁧󠁢󠁥󠁮󠁧󠁿…).
@@ -28,22 +29,6 @@ const FLAGS: Record<string, FlagSvg> = {
 
 const WHITE_FLAG = '🏳️';
 
-/** "🇧🇷" → "BR"; "🏴󠁧󠁢󠁥󠁮󠁧󠁿" → "GB-ENG"; outro texto → null. */
-function flagCode(emoji: string): string | null {
-  const cps = Array.from(emoji).map((c) => c.codePointAt(0) ?? 0);
-  if (cps.length === 2 && cps.every((c) => c >= 0x1f1e6 && c <= 0x1f1ff)) {
-    return String.fromCharCode(...cps.map((c) => c - 0x1f1e6 + 65));
-  }
-  if (cps[0] === 0x1f3f4 && cps.length > 2) {
-    const tag = cps
-      .slice(1)
-      .filter((c) => c >= 0xe0061 && c <= 0xe007a)
-      .map((c) => String.fromCharCode(c - 0xe0000))
-      .join('');
-    if (tag.length > 2) return `${tag.slice(0, 2)}-${tag.slice(2)}`.toUpperCase();
-  }
-  return null;
-}
 
 const SHAPE =
   'inline-block h-[0.75em] w-[1.125em] shrink-0 rounded-[2px] align-[-0.1em] shadow-[0_0_0_1px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.15)]';
@@ -82,5 +67,25 @@ export function Flag({ emoji, className = '', label }: FlagProps) {
     <span className={`inline-flex items-center leading-none ${className}`} {...a11y}>
       <Svg className={SHAPE} />
     </span>
+  );
+}
+
+/**
+ * Bandeira dentro de um `<svg>` maior (imagem compartilhável): posição e
+ * tamanho em unidades do SVG, sem classes. Vaga sem seleção vira um retângulo.
+ */
+export function FlagInSvg({ emoji, x, y, width }: { emoji: string | null | undefined; x: number; y: number; width: number }) {
+  const height = (width * 2) / 3;
+  const code = emoji ? flagCode(emoji) : null;
+  const Svg = code ? FLAGS[code] : undefined;
+  return (
+    <g>
+      {Svg ? (
+        <Svg x={x} y={y} width={width} height={height} preserveAspectRatio="none" />
+      ) : (
+        <rect x={x} y={y} width={width} height={height} fill="#e5e7eb" />
+      )}
+      <rect x={x} y={y} width={width} height={height} fill="none" stroke="rgba(0,0,0,0.25)" strokeWidth={Math.max(1, width / 120)} />
+    </g>
   );
 }

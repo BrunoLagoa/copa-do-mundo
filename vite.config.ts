@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import {
   DEFAULT_META,
   canonicalPath,
+  matchJsonLd,
   prerenderRoutes,
   routeMeta,
   sitemapRoutes,
@@ -22,6 +23,13 @@ const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const urlFor = (route: string) => `${SITE_URL}${route === '/' ? '/' : route}`
+
+/** Dados estruturados da página de jogo (`<` escapado: nada fecha o script antes da hora). */
+function jsonLdTag(meta: RouteMeta, url: string): string[] {
+  const data = meta.fixtureId ? matchJsonLd(meta.fixtureId, url) : null
+  if (!data) return []
+  return [`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`]
+}
 
 /** Bloco de SEO/Open Graph de uma rota, entre marcadores para poder ser trocado. */
 function seoBlock(route: string, meta: RouteMeta): string {
@@ -40,6 +48,7 @@ function seoBlock(route: string, meta: RouteMeta): string {
     '<meta property="og:image:height" content="630" />',
     `<meta property="og:image:alt" content="${esc(DEFAULT_META.title)}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
+    ...jsonLdTag(meta, url),
     '<!--seo:end-->',
   ].join('\n    ')
 }

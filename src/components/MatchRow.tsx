@@ -5,10 +5,12 @@
  */
 
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import type { ResolvedFixture } from '../hooks/useResolvedFixtures';
 import type { MatchPhase } from '../types';
 import { Flag } from './Flag';
+import { dayMonth } from '../utils/dates';
+import { matchNumber, matchPath } from '../utils/matchDate';
 
 const PHASE: Record<MatchPhase, string> = {
   group: 'Grupo',
@@ -18,11 +20,6 @@ const PHASE: Record<MatchPhase, string> = {
   third: '3º lugar',
   final: 'Final',
 };
-
-function shortDate(iso: string): string {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${d}/${m}`;
-}
 
 interface MatchRowProps {
   match: ResolvedFixture;
@@ -103,7 +100,7 @@ export function MatchRow({ match, showDate = false, favoriteSlug = null }: Match
       className={`flex items-center gap-3 px-3 py-2.5 ${state === 'in' ? 'bg-red-50/60 dark:bg-red-950/20' : ''}`}
     >
       <div className="w-14 shrink-0 text-center text-xs leading-tight">
-        {showDate && <span className="block tabular-nums text-gray-500 dark:text-gray-400">{shortDate(f.date)}</span>}
+        {showDate && <span className="block tabular-nums text-gray-500 dark:text-gray-400">{dayMonth(f.date)}</span>}
         {status}
         {state === 'in' && <span className="sr-only">ao vivo</span>}
       </div>
@@ -126,6 +123,15 @@ export function MatchRow({ match, showDate = false, favoriteSlug = null }: Match
         />
         <p className="truncate text-xs text-gray-500 dark:text-gray-400">{meta}</p>
       </div>
+      <Link
+        to={matchPath(f)}
+        aria-label={`Página do jogo ${matchNumber(f)}: ${f.homeTeam} × ${f.awayTeam}`}
+        className="-mr-1 shrink-0 self-stretch rounded-lg px-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:text-gray-500 dark:hover:bg-gray-700 dark:hover:text-green-400"
+      >
+        <span className="flex h-full items-center">
+          <ChevronRight size={18} aria-hidden />
+        </span>
+      </Link>
     </li>
   );
 }

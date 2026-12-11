@@ -17,6 +17,7 @@ import { CalendarPlus, Check, Copy, Download, X } from 'lucide-react';
 import type { Fixture } from '../types';
 import { TOURNAMENT } from '../data/tournament';
 import { agendaPath, buildIcs, fixtureToEvent } from '../utils/calendar';
+import { downloadIcs } from '../utils/download';
 
 interface CalendarSubscribeProps {
   /** Seleção (slug) ou null para a Copa inteira. */
@@ -31,15 +32,7 @@ interface CalendarSubscribeProps {
 
 /** Baixa um .ics gerado na hora (cópia única, não se atualiza). */
 function download(fixtures: Fixture[], calName: string, filename: string) {
-  const ics = buildIcs(fixtures.map(fixtureToEvent), calName);
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filename}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  downloadIcs(buildIcs(fixtures.map(fixtureToEvent), calName), filename);
 }
 
 const OPTION =

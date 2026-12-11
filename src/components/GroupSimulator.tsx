@@ -9,6 +9,7 @@ import { GROUPS } from '../data/groups';
 import type { LiveHint } from '../hooks/useSimulation';
 import { GROUP_MATCHES, MAX_GOALS, type GroupTable, type Result, type Score } from '../utils/simulator';
 import { Flag } from './Flag';
+import { dayMonth } from '../utils/dates';
 
 interface GroupSimCardProps {
   table: GroupTable;
@@ -23,11 +24,6 @@ interface GroupSimCardProps {
   onTieFirst: (team: number) => void;
   onTieReset: () => void;
   onClear: () => void;
-}
-
-function shortDate(iso: string): string {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${d}/${m}`;
 }
 
 function GoalInput({ value, label, onChange }: { value: number | null; label: string; onChange: (v: number | null) => void }) {
@@ -172,7 +168,7 @@ export function GroupSimCard({
                         {now.clock ?? 'Vivo'}
                       </span>
                     ) : (
-                      shortDate(m.date)
+                      dayMonth(m.date)
                     )}
                   </span>
                   <span className="flex min-w-0 items-center justify-end gap-1.5 text-xs text-gray-800 dark:text-gray-200 sm:text-sm" title={home.name}>

@@ -5,7 +5,8 @@
 
 import { useMemo, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ExternalLink, Radio, Swords } from 'lucide-react';
+import { ChevronDown, ChevronRight, Radio, Swords } from 'lucide-react';
+import { matchPath } from '../utils/matchDate';
 import type { Fixture } from '../types';
 import type { LiveScore } from '../hooks/useLiveScores';
 import type { TeamRecord } from '../hooks/useTeamProfile';
@@ -137,13 +138,25 @@ function resultColor(r: PastGame['result']): string {
   return 'bg-gray-400 dark:bg-gray-500';
 }
 
+/** Resultado da ESPN (W/D/L) em PT-BR: V/E/D. */
+const RESULT_PT: Record<NonNullable<PastGame['result']>, { letter: string; label: string }> = {
+  W: { letter: 'V', label: 'Vitória' },
+  D: { letter: 'E', label: 'Empate' },
+  L: { letter: 'D', label: 'Derrota' },
+};
+
 function PastGameRow({ g }: { g: PastGame }) {
   return (
     <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
-      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${resultColor(g.result)}`}>
-        {g.result ?? '–'}
+      <span
+        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${resultColor(g.result)}`}
+        title={g.result ? RESULT_PT[g.result].label : undefined}
+      >
+        {g.result ? RESULT_PT[g.result].letter : '–'}
+        {g.result && <span className="sr-only"> ({RESULT_PT[g.result].label})</span>}
       </span>
-      <span className="text-gray-500 dark:text-gray-400">{g.atVs}</span>
+      {/* A ESPN marca "@" para fora de casa e "vs" para em casa. */}
+      <span className="w-8 shrink-0 text-gray-500 dark:text-gray-400">{g.atVs === '@' ? 'fora' : 'casa'}</span>
       {g.opponentLogo && <img src={g.opponentLogo} alt="" className="h-3 w-3 shrink-0 object-contain" loading="lazy" />}
       <span className="truncate" title={g.opponent}>{g.opponent}</span>
       <span className="ml-auto shrink-0 font-semibold tabular-nums">{g.score}</span>
@@ -287,6 +300,8 @@ export function MatchupComparison({
   const hasStyleStats = ourStats && oppStats && ourStats.games > 0 && oppStats.games > 0;
 
   const teaserPts = (rec: TeamRecord | null) => (rec != null ? `${rec.points} pts` : '—');
+  // Antes da estreia não há pontos a comparar: o resumo diz o que a análise traz.
+  const anyPlayed = (ourRecord?.played ?? 0) + (oppRecord?.played ?? 0) > 0;
 
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -309,15 +324,21 @@ export function MatchupComparison({
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
-            <span><Flag emoji={teamFlag} /> {teamName}</span>
-            <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
-            <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(ourRecord)}</span>
-            <span className="mx-1.5 text-gray-300 dark:text-gray-600">vs</span>
-            <span><Flag emoji={opponentFlag} /> {opponentName}</span>
-            <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
-            <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(oppRecord)}</span>
-          </p>
+          {anyPlayed ? (
+            <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+              <span><Flag emoji={teamFlag} /> {teamName}</span>
+              <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
+              <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(ourRecord)}</span>
+              <span className="mx-1.5 text-gray-500 dark:text-gray-400">×</span>
+              <span><Flag emoji={opponentFlag} /> {opponentName}</span>
+              <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
+              <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(oppRecord)}</span>
+            </p>
+          ) : (
+            <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
+              <Flag emoji={teamFlag} /> {teamName} × <Flag emoji={opponentFlag} /> {opponentName} · últimos jogos e estatísticas
+            </p>
+          )}
         </div>
         <ChevronDown
           size={18}
@@ -493,11 +514,11 @@ export function MatchupComparison({
 
           {espnEventId && (
             <Link
-              to="/jogos"
-              className="flex items-center justify-center gap-1.5 text-xs font-semibold text-green-600 hover:underline dark:text-green-400"
+              to={matchPath(fixture)}
+              className="flex items-center justify-center gap-1.5 text-xs font-semibold text-green-700 hover:underline dark:text-green-400"
             >
-              Ver lances completos
-              <ExternalLink size={12} />
+              Página do jogo
+              <ChevronRight size={12} aria-hidden />
             </Link>
           )}
         </div>

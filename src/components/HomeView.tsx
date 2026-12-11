@@ -30,25 +30,11 @@ import { GroupCard } from './GroupCard';
 import { MatchRow } from './MatchRow';
 import { PathToFinal } from './PathToFinal';
 import { Flag } from './Flag';
+import { dayMonthName, timeAgo, weekdayDayMonth } from '../utils/dates';
 
 type Stage = 'pre' | 'live' | 'post';
 
 const LAST_VISIT_KEY = `${TOURNAMENT.storagePrefix}:last-visit:v1`;
-
-const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const WEEKDAY = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-
-/** "2027-06-24" → "24 jun". */
-function dayMonth(iso: string): string {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]}`;
-}
-
-/** "2027-06-24" → "qui, 24/6". */
-function weekdayLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  return `${WEEKDAY[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${d}/${m}`;
-}
 
 function readLastVisit(): string | null {
   try {
@@ -110,7 +96,7 @@ function MatchdaySection({ all, today, favoriteSlug }: { all: ResolvedFixture[];
           </Link>
         }
       >
-        {todays.length > 0 ? `Hoje · ${weekdayLabel(today)}` : `Próximos jogos · ${weekdayLabel(nextDate!)}`}
+        {todays.length > 0 ? `Hoje · ${weekdayDayMonth(today)}` : `Próximos jogos · ${weekdayDayMonth(nextDate!)}`}
         {liveCount > 0 && (
           <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 align-middle text-xs font-bold text-white">
             {liveCount} ao vivo
@@ -423,25 +409,22 @@ function PhaseTimeline({ today }: { today: string }) {
         {STAGES.map((s) => {
           const done = s.end < today;
           const now = s.start <= today && today <= s.end;
-          const range = s.start === s.end ? dayMonth(s.start) : `${dayMonth(s.start)} – ${dayMonth(s.end)}`;
+          const range = s.start === s.end ? dayMonthName(s.start) : `${dayMonthName(s.start)} – ${dayMonthName(s.end)}`;
           return (
-            <li key={s.label} className="flex items-start gap-3 py-2" aria-current={now ? 'step' : undefined}>
+            <li key={s.label} className="grid grid-cols-[0.625rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2" aria-current={now ? 'step' : undefined}>
               <span
-                className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${
+                className={`h-2.5 w-2.5 self-start translate-y-1.5 rounded-full ${
                   now ? 'bg-green-500 ring-4 ring-green-100 dark:ring-green-900/60' : done ? 'bg-gray-300 dark:bg-gray-600' : 'border-2 border-green-600 dark:border-green-400'
                 }`}
                 aria-hidden
               />
-              <div className="min-w-0 flex-1">
-                <p className={`flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-semibold ${done ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>
-                  <span>
-                    {s.label}
-                    {now && <span className="ml-1.5 text-xs font-bold text-green-700 dark:text-green-400">agora</span>}
-                  </span>
-                  <span className="text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">{range}</span>
-                </p>
-                <p className="truncate text-xs text-gray-500 dark:text-gray-400">{s.detail}</p>
-              </div>
+              <span className={`min-w-0 text-sm font-semibold ${done ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>
+                {s.label}
+                {now && <span className="ml-1.5 text-xs font-bold text-green-700 dark:text-green-400">agora</span>}
+                <span className="block truncate text-xs font-normal text-gray-500 dark:text-gray-400">{s.detail}</span>
+              </span>
+              {/* Datas em coluna própria, alinhadas à direita e sem quebrar. */}
+              <span className="whitespace-nowrap text-right text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">{range}</span>
             </li>
           );
         })}
@@ -465,16 +448,6 @@ function AgendaCard() {
       <CalendarSubscribe slug={null} fixtures={FIXTURES} label="Assinar a Copa inteira" className="mt-3" />
     </section>
   );
-}
-
-function timeAgo(date: Date | null): string {
-  if (!date) return '';
-  const min = Math.max(0, Math.round((Date.now() - date.getTime()) / 60_000));
-  if (min < 60) return `há ${min} min`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `há ${h} h`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'há 1 dia' : `há ${d} dias`;
 }
 
 function NewsSection() {

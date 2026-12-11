@@ -4,17 +4,10 @@ import { useStandings } from '../hooks/useStandings';
 import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
 import { groupRows, HOST_SLUGS } from '../utils/groupRows';
 import { GroupCard } from './GroupCard';
+import { timeAgo } from '../utils/dates';
 
 interface GroupGridProps {
   groups: Group[];
-}
-
-function timeAgo(date: Date): string {
-  const s = Math.max(0, Math.round((Date.now() - date.getTime()) / 1000));
-  if (s < 60) return `há ${s}s`;
-  const m = Math.round(s / 60);
-  if (m < 60) return `há ${m}min`;
-  return `há ${Math.round(m / 60)}h`;
 }
 
 export function GroupGrid({ groups }: GroupGridProps) {

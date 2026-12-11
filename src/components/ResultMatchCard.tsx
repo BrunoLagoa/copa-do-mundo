@@ -1,5 +1,8 @@
 import type { BracketTeam, BracketMatch } from '../types';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
+import { BRACKET_ID_TO_FIXTURE } from '../data/bracket';
 import { Flag } from './Flag';
 
 interface ResultMatchCardProps {
@@ -108,6 +111,8 @@ export function ResultMatchCard({
       ? 'text-center text-xs text-orange-400 dark:text-orange-500/80 font-medium'
       : 'text-center text-xs text-gray-300 dark:text-gray-600 font-medium';
 
+  const fixtureId = BRACKET_ID_TO_FIXTURE[match.id];
+
   const isWinnerA =
     winnerTeam !== null && match.teamA !== null && winnerTeam.name === match.teamA.name;
   const isWinnerB =
@@ -156,11 +161,19 @@ export function ResultMatchCard({
         isFinal={isFinal}
       />
 
-      {isFinished && (
-        <p className="text-center text-xs font-medium text-gray-500 dark:text-gray-400">
-          {result?.isPenalty ? 'Encerrado · pênaltis' : 'Encerrado'}
-        </p>
-      )}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="font-medium text-gray-500 dark:text-gray-400">
+          {isFinished ? (result?.isPenalty ? 'Encerrado · pênaltis' : 'Encerrado') : ''}
+        </span>
+        {fixtureId && (
+          <Link
+            to={`/jogo/${fixtureId.slice(1)}`}
+            className="inline-flex items-center gap-0.5 rounded font-semibold text-green-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 dark:text-green-400"
+          >
+            Jogo {fixtureId.slice(1)} <ChevronRight size={12} aria-hidden />
+          </Link>
+        )}
+      </div>
     </div>
   );
 }

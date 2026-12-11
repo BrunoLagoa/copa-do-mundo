@@ -12,6 +12,8 @@ import { Flag } from './Flag';
 import { collectDependents, type Picks } from '../utils/bracketUtils';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import { useSimulation } from '../hooks/useSimulation';
+import { PalpiteImage } from './PalpiteImage';
+import { shareLink } from '../utils/share';
 import { decodeState } from '../utils/shareState';
 import {
   EMPTY_SIM,
@@ -194,20 +196,12 @@ export function BracketView() {
     const text = champion
       ? `Meu palpite para a ${TOURNAMENT.name}: ${champion.name} campeã.`
       : `Meu palpite para a ${TOURNAMENT.name}.`;
-    // No celular, a folha de compartilhamento do sistema (WhatsApp etc.).
-    if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
-      try {
-        await navigator.share({ title: 'Simulador da Copa', text, url: url.toString() });
-      } catch {
-        /* cancelado */
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url.toString());
+    const result = await shareLink({ title: 'Simulador da Copa', text, url: url.toString() });
+    if (result === 'copied') {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else if (result === 'failed') {
+      // Sem área de transferência: deixa o link na barra de endereço.
       setSearchParams({ s: encodeSim(sim) }, { replace: true });
     }
   }
@@ -267,10 +261,13 @@ export function BracketView() {
         )}
 
         {champion && (
-          <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-base font-bold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
-            <Trophy size={18} aria-hidden /> {fromLink ? 'Campeã deste palpite' : 'Sua campeã'}:{' '}
-            <Flag emoji={champion.flag} /> {champion.name}
-          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <p className="inline-flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2 text-base font-bold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">
+              <Trophy size={18} aria-hidden /> {fromLink ? 'Campeã deste palpite' : 'Sua campeã'}:{' '}
+              <Flag emoji={champion.flag} /> {champion.name}
+            </p>
+            <PalpiteImage bracket={bracket} tables={tables} fromLink={fromLink} />
+          </div>
         )}
 
         {/* ── Etapas ── */}
@@ -423,7 +420,7 @@ export function BracketView() {
                     <h3 className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                       Disputa do 3º lugar
                     </h3>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Perdedores das semifinais</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">Perdedoras das semifinais</p>
                   </div>
                   <MatchCard
                     match={third}
