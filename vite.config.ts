@@ -10,6 +10,7 @@ import {
   sitemapRoutes,
   type RouteMeta,
 } from './src/data/routeMeta'
+import { agendaFeeds } from './src/utils/calendar'
 
 /** Precisa bater com o nome do repositório (GitHub Pages de projeto). */
 const BASE = '/copa-do-mundo/'
@@ -95,8 +96,40 @@ function seoPages(): Plugin {
   }
 }
 
+/**
+ * Agendas assináveis (.ics): `agenda/copa.ics` e uma por seleção. Saem no build
+ * e, no `npm run dev`, são servidas na hora — o app de calendário relê o
+ * arquivo e pega os horários quando eles entrarem em `matches.ts`.
+ */
+function agendaFiles(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'agenda-files',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir)
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split('?')[0] ?? ''
+        if (!path.startsWith(`${BASE}agenda/`)) return next()
+        const ics = agendaFeeds()[path.slice(BASE.length)]
+        if (!ics) return next()
+        res.setHeader('Content-Type', 'text/calendar; charset=utf-8')
+        res.end(ics)
+      })
+    },
+    closeBundle() {
+      for (const [file, ics] of Object.entries(agendaFeeds())) {
+        const target = join(outDir, file)
+        mkdirSync(dirname(target), { recursive: true })
+        writeFileSync(target, ics)
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   base: BASE,
-  plugins: [react(), seoPages()],
+  plugins: [react(), seoPages(), agendaFiles()],
 })

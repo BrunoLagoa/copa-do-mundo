@@ -1,13 +1,13 @@
 import { useMemo, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { useParams, Link } from 'react-router-dom';
-import { AddToCalendarButton } from './AddToCalendarButton';
+import { useLocation, useParams, Link } from 'react-router-dom';
+import { CalendarSubscribe } from './CalendarSubscribe';
 import {
   ArrowLeft, Calendar, MapPin, Radio, Trophy, Ruler, Cake, Activity, Shirt, X,
-  Weight, Globe, ShieldAlert,
+  Weight, Globe, ShieldAlert, Star,
 } from 'lucide-react';
 import { getTeamDetail } from '../data/teams';
-import type { Fixture, Formation, Player } from '../types';
+import type { Fixture, Formation, GroupId, Player } from '../types';
 import { ALL_FORMATIONS } from '../types';
 import {
   fixtureTimeLabel,
@@ -31,6 +31,9 @@ import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import { FIXTURES } from '../data/matches';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
 import { Flag } from './Flag';
+import { PathToFinal } from './PathToFinal';
+import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
+import { GROUP_STAGE_END } from '../utils/pathToFinal';
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
@@ -649,6 +652,16 @@ export function TeamPage() {
   const { stats, loading: statsLoading } = useTeamStats(slug);
   const { getLive, getEntry } = useLiveScores();
   const { byMatchId: bracketByMatchId } = useKnockoutBracket();
+  const { slug: favoriteSlug, setFavorite } = useFavoriteTeam();
+  const isFavorite = Boolean(slug) && favoriteSlug === slug;
+
+  // Link com âncora (ex.: "#caminho", vindo do Início): rola até a seção.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const id = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(id);
+  }, [hash, slug]);
 
   const [selectedLocal, setSelectedLocal] = useState<Player | null>(null);
   const [selectedEspn, setSelectedEspn] = useState<SquadVM | null>(null);
@@ -767,7 +780,7 @@ export function TeamPage() {
     return (
       <div className="p-8 text-center">
         <p className="text-lg text-gray-500">Seleção não encontrada.</p>
-        <Link to="/" className="mt-4 inline-block text-sm font-medium text-green-600 hover:underline">
+        <Link to="/grupos" className="mt-4 inline-block text-sm font-medium text-green-600 hover:underline">
           ← Voltar para os grupos
         </Link>
       </div>
@@ -787,7 +800,7 @@ export function TeamPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       {/* back */}
-      <Link to="/" className="mb-3 inline-flex items-center gap-1 text-sm text-green-600 hover:underline">
+      <Link to="/grupos" className="mb-3 inline-flex items-center gap-1 text-sm text-green-600 hover:underline">
         <ArrowLeft size={15} /> Voltar para os grupos
       </Link>
 
@@ -806,6 +819,18 @@ export function TeamPage() {
                 .join(' · ')}
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFavorite(isFavorite ? null : slug!)}
+                aria-pressed={isFavorite}
+                title={isFavorite ? 'Deixar de ser sua seleção' : 'Escolher como sua seleção: aparece primeiro no Início e em destaque nos grupos e jogos'}
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  isFavorite ? 'bg-amber-300 text-amber-950 hover:bg-amber-200' : 'bg-white/20 text-white ring-1 ring-white/40 hover:bg-white/30'
+                }`}
+              >
+                <Star size={12} className={isFavorite ? 'fill-amber-950' : ''} aria-hidden />
+                {isFavorite ? 'Sua seleção' : 'Favoritar'}
+              </button>
               {info?.standingSummary && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                   <Trophy size={12} /> {info.standingSummary}
@@ -1017,12 +1042,7 @@ export function TeamPage() {
       <section className="mt-8 space-y-6">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-gray-800 dark:text-gray-200">Jogos</h2>
-          <AddToCalendarButton
-            fixtures={[...matches, ...koMatches]}
-            calName={`${team.team.name} · ${TOURNAMENT.shortName}`}
-            filename={`${TOURNAMENT.storagePrefix}-${slug}`}
-            label="Adicionar à agenda"
-          />
+          <CalendarSubscribe slug={slug!} teamName={team.team.name} fixtures={[...matches, ...koMatches]} />
         </div>
 
         {/* Eliminatórias */}
@@ -1203,8 +1223,19 @@ export function TeamPage() {
         )}
       </section>
 
+      {/* ── CAMINHO ATÉ A FINAL (até o fim da fase de grupos) ── */}
+      {koMatches.length === 0 && today <= GROUP_STAGE_END && (
+        <section className="mt-8" aria-labelledby="caminho">
+          <h2 id="caminho" className="scroll-mt-20 text-lg font-bold text-gray-800 dark:text-gray-200">Caminho até a final</h2>
+          <p className="mb-3 mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Datas e sedes do mata-mata pelo chaveamento oficial, conforme a posição no grupo.
+          </p>
+          <PathToFinal group={team.groupId as GroupId} />
+        </section>
+      )}
+
       {/* nota */}
-      <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-600">
+      <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-400">
         {usingEspn
           ? `Elenco e estatísticas ao vivo via ESPN · escalação no campo é ${realLineup ? 'a titular do último jogo' : 'projetada por elenco'} · jogos: calendário oficial FIFA.`
           : 'Jogos: calendário oficial FIFA, em horário de Brasília · elenco e estatísticas via ESPN quando disponíveis.'}

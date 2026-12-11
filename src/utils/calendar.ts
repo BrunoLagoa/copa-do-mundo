@@ -1,13 +1,21 @@
 /**
- * Exportação de jogos para a agenda (formato iCalendar / .ics).
+ * Jogos em formato iCalendar (.ics), para a agenda.
  *
- * 100% client-side: gera o texto .ics e dispara o download de um arquivo que o
- * Google/Apple/Outlook Calendar importam. Horários são convertidos de BRT
- * (UTC-3) para UTC, como o padrão iCalendar espera. Jogo sem horário divulgado
- * vira evento de dia inteiro — a pessoa reserva o dia e reimporta depois.
+ * Dois usos, o mesmo gerador:
+ *   - agendas ASSINÁVEIS, geradas no build (`vite.config.ts` → `agenda/*.ics`):
+ *     o app de calendário relê o arquivo de tempos em tempos, então os jogos se
+ *     ajustam sozinhos quando a FIFA divulgar os horários (mesmos UIDs);
+ *   - download avulso no navegador (`CalendarSubscribe`), com o mata-mata já
+ *     resolvido pela ESPN.
+ *
+ * Horários convertidos de BRT (UTC-3) para UTC. Jogo sem horário divulgado vira
+ * evento de dia inteiro, sem lembrete; com horário, lembrete 30 min antes.
+ * Este módulo também roda no Node (build): nada de DOM aqui.
  */
 
 import { TOURNAMENT } from '../data/tournament';
+import { FIXTURES } from '../data/matches';
+import { DEFINED_TEAMS } from '../data/groups';
 import type { Fixture, MatchPhase } from '../types';
 
 export interface CalendarEvent {
@@ -19,6 +27,11 @@ export interface CalendarEvent {
   location?: string;
   description?: string;
 }
+
+/** Lembrete antes de cada jogo com horário. */
+const ALARM_MINUTES = 30;
+/** Sugestão de intervalo de releitura para quem assina a agenda. */
+const REFRESH = 'PT12H';
 
 const PHASE_LABEL: Record<MatchPhase, string> = {
   group: 'Fase de Grupos',
@@ -56,18 +69,47 @@ function esc(text: string): string {
     .replace(/\r?\n/g, '\\n');
 }
 
+/**
+ * Dobra uma linha em 75 octetos (RFC 5545 §3.1): continuações começam com um
+ * espaço. Corta entre code points, nunca no meio de um caractere UTF-8.
+ */
+function fold(line: string): string {
+  const enc = new TextEncoder();
+  if (enc.encode(line).length <= 75) return line;
+  const parts: string[] = [];
+  let cur = '';
+  let size = 0;
+  let limit = 75;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (size + n > limit) {
+      parts.push(cur);
+      cur = '';
+      size = 0;
+      limit = 74; // o espaço inicial da continuação conta
+    }
+    cur += ch;
+    size += n;
+  }
+  parts.push(cur);
+  return parts.join('\r\n ');
+}
+
 /** Converte um fixture oficial num evento de calendário. */
 export function fixtureToEvent(f: Fixture): CalendarEvent {
   const round =
     f.phase === 'group' && f.matchday
       ? `Grupo ${f.group} · Rodada ${f.matchday}`
       : PHASE_LABEL[f.phase];
+  // Vaga ainda sem seleção ("1º do Grupo A", "Repescagem 1"): sem bandeira.
+  const home = f.homeSlug === 'tbd' ? f.homeTeam : `${f.homeFlag} ${f.homeTeam}`;
+  const away = f.awaySlug === 'tbd' ? f.awayTeam : `${f.awayTeam} ${f.awayFlag}`;
   return {
     uid: `${f.id}@${TOURNAMENT.storagePrefix}`,
     start: fixtureStart(f),
     allDay: !f.time,
     durationMin: 120,
-    title: `${f.homeFlag} ${f.homeTeam} x ${f.awayTeam} ${f.awayFlag}`.trim(),
+    title: f.phase === 'group' ? `${home} x ${away}` : `${PHASE_LABEL[f.phase]}: ${home} x ${away}`,
     location: `${f.venue}, ${f.city} (${TOURNAMENT.host.name})`,
     description: `${round} — ${TOURNAMENT.name}${f.time ? '' : ' (horário a definir)'}`,
   };
@@ -83,6 +125,9 @@ export function buildIcs(events: CalendarEvent[], calName: string): string {
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${esc(calName)}`,
+    'X-WR-TIMEZONE:America/Sao_Paulo',
+    `REFRESH-INTERVAL;VALUE=DURATION:${REFRESH}`,
+    `X-PUBLISHED-TTL:${REFRESH}`,
   ];
   for (const e of events) {
     const dates = e.allDay
@@ -103,35 +148,39 @@ export function buildIcs(events: CalendarEvent[], calName: string): string {
     );
     if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
     if (e.description) lines.push(`DESCRIPTION:${esc(e.description)}`);
+    if (!e.allDay) {
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${esc(e.title)}`,
+        `TRIGGER:-PT${ALARM_MINUTES}M`,
+        'END:VALARM',
+      );
+    }
     lines.push('END:VEVENT');
   }
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n');
+  return lines.map(fold).join('\r\n') + '\r\n';
 }
 
-/** Dispara o download de um arquivo .ics no browser. */
-export function downloadIcs(filename: string, ics: string): void {
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename.endsWith('.ics') ? filename : `${filename}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // Libera o objeto URL no próximo tick (após o clique iniciar o download).
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+// ─── Agendas assináveis (geradas no build) ──────────────────────────────────
+
+/** Caminho da agenda assinável, relativo ao base path: a Copa inteira ou uma seleção. */
+export function agendaPath(slug: string | null): string {
+  return `agenda/${slug ?? 'copa'}.ics`;
 }
 
 /**
- * Atalho: exporta uma lista de fixtures como .ics. Ignora só os jogos sem
- * NENHUMA seleção definida (mata-mata ainda em aberto); "Brasil x Repescagem 1"
- * entra normalmente.
+ * Todas as agendas assináveis: `agenda/copa.ics` (64 jogos) e uma por seleção
+ * definida (jogos da fase de grupos — o mata-mata depende da classificação).
  */
-export function exportFixtures(fixtures: Fixture[], calName: string, filename: string): void {
-  const events = fixtures
-    .filter((f) => f.homeSlug !== 'tbd' || f.awaySlug !== 'tbd')
-    .map(fixtureToEvent);
-  if (events.length === 0) return;
-  downloadIcs(filename, buildIcs(events, calName));
+export function agendaFeeds(): Record<string, string> {
+  const feeds: Record<string, string> = {
+    [agendaPath(null)]: buildIcs(FIXTURES.map(fixtureToEvent), TOURNAMENT.name),
+  };
+  for (const t of DEFINED_TEAMS) {
+    const games = FIXTURES.filter((f) => f.homeSlug === t.slug || f.awaySlug === t.slug);
+    feeds[agendaPath(t.slug)] = buildIcs(games.map(fixtureToEvent), `${t.name} · ${TOURNAMENT.shortName}`);
+  }
+  return feeds;
 }

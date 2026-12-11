@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { CalendarDays, Ellipsis, LayoutGrid, Trophy, X, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Ellipsis, House, LayoutGrid, Star, Trophy, X, type LucideIcon } from 'lucide-react';
 import { HAS_SQUADS } from '../data/teams';
+import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
 import { Flag } from './Flag';
 
 /**
  * Navegação do app.
- *   - Desktop (md+): abas fixas no topo.
- *   - Celular: barra inferior com os 4 destinos principais + "Mais".
+ *   - Desktop (md+): abas fixas no topo, com a seleção favorita depois de Chave.
+ *   - Celular: barra inferior com os 4 destinos principais + "Mais" (a favorita
+ *     abre o painel — e também está no topo do Início).
  *
  * "Grupos" reúne grupos e classificação; "Chave" reúne o quadro oficial e o
- * simulador (`/knockout` e `/bracket`).
+ * simulador (`/knockout` e `/bracket`). Sem favorita escolhida, a aba sugere a
+ * seleção da casa.
  */
 
 interface Dest {
@@ -25,11 +28,17 @@ interface Dest {
 }
 
 const PRIMARY: Dest[] = [
-  { to: '/grupos', label: 'Grupos', icon: LayoutGrid, alsoActive: ['/', '/classificacao'] },
+  { to: '/', label: 'Início', icon: House },
   { to: '/jogos', label: 'Jogos', icon: CalendarDays },
+  { to: '/grupos', label: 'Grupos', icon: LayoutGrid, alsoActive: ['/classificacao'] },
   { to: '/knockout', label: 'Chave', icon: Trophy, alsoActive: ['/bracket'] },
-  { to: '/team/brasil', label: 'Brasil', flag: '🇧🇷' },
 ];
+
+/** Destino da seleção favorita (ou da sugerida, sem escolha). */
+function useFavoriteDest(): Dest & { chosen: boolean } {
+  const { team, teamOrSuggested } = useFavoriteTeam();
+  return { to: `/team/${teamOrSuggested.slug}`, label: teamOrSuggested.name, flag: teamOrSuggested.flag, chosen: Boolean(team) };
+}
 
 const SECONDARY: Dest[] = [
   { to: '/noticias', label: 'Notícias' },
@@ -40,6 +49,7 @@ const SECONDARY: Dest[] = [
 ].filter((d) => HAS_SQUADS || !d.squads);
 
 function isActive(d: Dest, pathname: string): boolean {
+  if (d.to === '/') return pathname === '/';
   return pathname === d.to || pathname.startsWith(`${d.to}/`) || Boolean(d.alsoActive?.includes(pathname));
 }
 
@@ -49,6 +59,7 @@ export function TabNav() {
   const navRef = useRef<HTMLElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
   const { pathname } = useLocation();
+  const favorite = useFavoriteDest();
 
   const updateEdges = useCallback(() => {
     const el = navRef.current;
@@ -87,7 +98,7 @@ export function TabNav() {
         onScroll={updateEdges}
         className="mx-auto flex max-w-7xl gap-2 overflow-x-auto px-4 py-3 scrollbar-none sm:px-6"
       >
-        {[...PRIMARY, ...SECONDARY].map((d) => {
+        {[...PRIMARY, favorite, ...SECONDARY].map((d) => {
           const on = isActive(d, pathname);
           return (
             <Link
@@ -98,6 +109,9 @@ export function TabNav() {
             >
               {d.flag && <Flag emoji={d.flag} className="mr-1.5" />}
               {d.label}
+              {d === favorite && favorite.chosen && (
+                <Star size={12} className={`ml-1.5 ${on ? 'fill-white' : 'fill-amber-400 text-amber-500'}`} aria-label="sua seleção" role="img" />
+              )}
             </Link>
           );
         })}
@@ -116,7 +130,9 @@ const ITEM =
 export function BottomNav() {
   const { pathname } = useLocation();
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const moreActive = SECONDARY.some((d) => isActive(d, pathname));
+  const favorite = useFavoriteDest();
+  const panel = [favorite, ...SECONDARY];
+  const moreActive = panel.some((d) => isActive(d, pathname));
 
   // Fecha o painel "Mais" ao navegar.
   useEffect(() => {
@@ -181,7 +197,7 @@ export function BottomNav() {
             </button>
           </div>
           <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-            {SECONDARY.map((d) => (
+            {panel.map((d) => (
               <li key={d.to}>
                 <NavLink
                   to={d.to}
@@ -191,7 +207,13 @@ export function BottomNav() {
                     }`
                   }
                 >
+                  {d.flag && <Flag emoji={d.flag} className="mr-2 text-lg" />}
                   {d.label}
+                  {d === favorite && (
+                    <span className="ml-2 text-sm font-medium text-gray-500 dark:text-gray-400">
+                      {favorite.chosen ? 'sua seleção' : 'escolha a sua no Início'}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

@@ -7,6 +7,7 @@
 
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import type { Group, GroupId } from '../types';
 import type { StandingRow } from '../hooks/useStandings';
 import { getGroupMatches } from '../utils/matchDate';
@@ -21,6 +22,10 @@ interface GroupCardProps {
   started: boolean;
   /** Slugs das seleções anfitriãs (selo "Sede"). */
   hostSlugs: ReadonlySet<string>;
+  /** Seleção favorita da pessoa (linha em destaque). */
+  favoriteSlug?: string | null;
+  /** Card estreito (grade de 4 colunas no desktop): esconde V/E/D a partir de xl. */
+  dense?: boolean;
 }
 
 function formatShortDate(iso: string): string {
@@ -32,7 +37,16 @@ function formatShortDate(iso: string): string {
 
 const NUM = 'px-1 py-1.5 text-center text-xs tabular-nums text-gray-600 dark:text-gray-300';
 
-function Row({ row, started, isHost }: { row: StandingRow; started: boolean; isHost: boolean }) {
+interface RowProps {
+  row: StandingRow;
+  started: boolean;
+  isHost: boolean;
+  isFavorite: boolean;
+  /** Classe das colunas V/E/D (somem no card estreito). */
+  wdl: string;
+}
+
+function Row({ row, started, isHost, isFavorite, wdl }: RowProps) {
   const inZone = started && row.rank >= 1 && row.rank <= 2;
   const placeholder = !row.slug;
   const name = (
@@ -41,6 +55,9 @@ function Row({ row, started, isHost }: { row: StandingRow; started: boolean; isH
       <span className={`truncate ${placeholder ? 'italic text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100'}`}>
         {row.name}
       </span>
+      {isFavorite && (
+        <Star size={12} className="shrink-0 fill-amber-400 text-amber-500" aria-label="Sua seleção" role="img" />
+      )}
       {isHost && (
         <span className="shrink-0 rounded bg-yellow-100 px-1 py-px text-xs font-semibold text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-200">
           Sede
@@ -55,7 +72,7 @@ function Row({ row, started, isHost }: { row: StandingRow; started: boolean; isH
   );
   return (
     <tr
-      className={`border-b border-gray-100 last:border-b-0 dark:border-gray-700 border-l-2 ${inZone ? 'border-l-green-500' : 'border-l-transparent'}`}
+      className={`border-b border-gray-100 last:border-b-0 dark:border-gray-700 border-l-2 ${inZone ? 'border-l-green-500' : 'border-l-transparent'} ${isFavorite ? 'bg-amber-50 dark:bg-amber-900/20' : ''}`}
       title={placeholder ? 'Vaga decidida na repescagem intercontinental' : undefined}
     >
       <td className="py-1.5 pl-2 pr-1 text-center text-xs font-bold tabular-nums text-gray-500 dark:text-gray-400">
@@ -71,10 +88,9 @@ function Row({ row, started, isHost }: { row: StandingRow; started: boolean; isH
         )}
       </td>
       <td className={NUM}>{row.played}</td>
-      {/* V/E/D somem no layout de 4 colunas (xl), onde o card é estreito */}
-      <td className={`${NUM} xl:hidden`}>{row.wins}</td>
-      <td className={`${NUM} xl:hidden`}>{row.draws}</td>
-      <td className={`${NUM} xl:hidden`}>{row.losses}</td>
+      <td className={`${NUM} ${wdl}`}>{row.wins}</td>
+      <td className={`${NUM} ${wdl}`}>{row.draws}</td>
+      <td className={`${NUM} ${wdl}`}>{row.losses}</td>
       <td className={NUM}>{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</td>
       <td className="px-1 py-1.5 pr-2 text-center text-xs font-bold tabular-nums text-gray-900 dark:text-gray-100">{row.points}</td>
     </tr>
@@ -162,7 +178,9 @@ function GroupSchedule({ groupId }: { groupId: string }) {
 
 // ─── Card ────────────────────────────────────────────────────────────────────
 
-export function GroupCard({ group, rows, started, hostSlugs }: GroupCardProps) {
+export function GroupCard({ group, rows, started, hostSlugs, favoriteSlug = null, dense = false }: GroupCardProps) {
+  // No card estreito (4 colunas, xl), V/E/D somem para os nomes caberem.
+  const wdl = dense ? 'xl:hidden' : '';
   return (
     <section
       aria-labelledby={`grupo-${group.id}`}
@@ -177,16 +195,23 @@ export function GroupCard({ group, rows, started, hostSlugs }: GroupCardProps) {
             <th className="py-1 pl-2 pr-1 font-bold" scope="col"><span className="sr-only">Posição</span><span aria-hidden>#</span></th>
             <th className="py-1 pr-2 text-left font-bold" scope="col">Seleção</th>
             <th className="px-1 py-1 font-bold" scope="col" title="Jogos">J</th>
-            <th className="px-1 py-1 font-bold xl:hidden" scope="col" title="Vitórias">V</th>
-            <th className="px-1 py-1 font-bold xl:hidden" scope="col" title="Empates">E</th>
-            <th className="px-1 py-1 font-bold xl:hidden" scope="col" title="Derrotas">D</th>
+            <th className={`px-1 py-1 font-bold ${wdl}`} scope="col" title="Vitórias">V</th>
+            <th className={`px-1 py-1 font-bold ${wdl}`} scope="col" title="Empates">E</th>
+            <th className={`px-1 py-1 font-bold ${wdl}`} scope="col" title="Derrotas">D</th>
             <th className="px-1 py-1 font-bold" scope="col" title="Saldo de gols">SG</th>
             <th className="px-1 py-1 pr-2 font-bold" scope="col" title="Pontos">P</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
-            <Row key={r.slug ?? r.name} row={r} started={started} isHost={Boolean(r.slug && hostSlugs.has(r.slug))} />
+            <Row
+              key={r.slug ?? r.name}
+              row={r}
+              started={started}
+              isHost={Boolean(r.slug && hostSlugs.has(r.slug))}
+              isFavorite={Boolean(r.slug && r.slug === favoriteSlug)}
+              wdl={wdl}
+            />
           ))}
         </tbody>
       </table>

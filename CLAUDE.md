@@ -52,6 +52,7 @@ Ali também ficam os helpers `todayBRT()`, `isTournamentLive()` (liga o polling)
      - Cada jogo tem `espnId` (id do evento na ESPN), `date` em BRT e `time: string | null`. `null` significa "a definir"; use `fixtureTimeLabel`/`parseFixtureDateTime` de `utils/matchDate.ts`.
      - Mata-mata usa `homeSlug: 'tbd'` + `Placeholder`. As 3 vagas da repescagem (Grupos A, D e E) também usam `'tbd'`, e em `groups.ts` têm `isPlaceholder: true`.
    - `bracket.ts` → `ROUNDS` (`ro16-1`…`final-1`, mais `third-1`) é **derivado** de `FIXTURES`. A ordem em `ROUND_LAYOUT` define os pares: oitavas 1+2 → quartas 1. `FIXTURE_TO_BRACKET_ID` também é derivado.
+   - `utils/pathToFinal.ts` deriva do chaveamento o caminho de quem termina em 1º ou 2º de cada grupo (datas, sedes, adversária possível). `PathToFinal` o mostra na página da seleção e no Início até o fim da fase de grupos.
    - `teams/index.ts`: `CURATED` (elencos locais) está vazio até as convocações. `HAS_SQUADS` liga as telas de jogadoras: Busca, Comparar, Minha Seleção e perfil de jogadora. Sem elenco, `App.tsx` mostra "Em breve" e o `TabNav` esconde as abas. `getTeamDetail` cai num esqueleto derivado de `groups.ts`, que exclui as vagas da repescagem.
 2. **Ao vivo (`src/hooks/use*.ts`)**:
    - O **scoreboard** é um store de módulo único (`hooks/useScoreboard.ts`, via `useSyncExternalStore`). `useLiveScores`, `useKnockoutBracket` e `useTournamentLeaders` só derivam dados dos eventos crus dele. Nunca faça `fetch` do scoreboard num hook. O store faz uma requisição para o app inteiro:
@@ -89,9 +90,18 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - o lazy import e o `<Route>` no `App.tsx`;
   - o destino em `components/TabNav.tsx` (`PRIMARY` ou `SECONDARY`);
   - título e descrição em `src/data/routeMeta.ts`.
-- **Navegação:** no desktop, abas no topo (`TabNav`); no celular, barra inferior (`BottomNav`) com Grupos, Jogos, Chave, Brasil e "Mais", que abre um `<dialog>`.
+- **Navegação:** no desktop, abas no topo (`TabNav`): Início, Jogos, Grupos, Chave, a seleção favorita e as secundárias. No celular, barra inferior (`BottomNav`) com Início, Jogos, Grupos, Chave e "Mais", um `<dialog>` com a favorita no topo.
   - "Grupos" reúne grupos e classificação: `/classificacao` redireciona para `/grupos`.
   - "Chave" reúne `/knockout` (oficial) e `/bracket` (palpite), com o `BracketModeSwitch`.
+- **Início (`/`, `HomeView`):** a "Central da Copa". O conteúdo muda pela data (BRT):
+  - antes da Copa: favorita (próximo jogo, tabela do grupo, caminho até a final), calendário das fases, agenda e notícias;
+  - durante: jogos de hoje com os ao vivo no topo (ou o próximo dia de jogos), "desde a sua última visita" (`…:last-visit:v1`) e a favorita;
+  - depois: a final e a campeã.
+  - Só compõe stores que já existem. O estado de qualquer jogo, de grupos ou de mata-mata, vem de `useResolvedFixtures`.
+- **Agendas assináveis:** o plugin `agendaFiles` (`vite.config.ts`) gera `agenda/copa.ics` e `agenda/<slug>.ics` (fase de grupos de cada seleção) com `agendaFeeds()` (`utils/calendar.ts`). No `npm run dev`, um middleware serve os mesmos arquivos.
+  - `CalendarSubscribe` oferece Google (`calendar/render?cid=webcal://…`, não documentado), `webcal://` (Apple), copiar o link (Outlook e outros) e uma cópia avulsa.
+  - Os UIDs são estáveis (`M1@copa2027f`): preencher `time` em `matches.ts` e publicar atualiza a agenda de quem assinou.
+  - `utils/calendar.ts` também roda no Node (build): nada de DOM ali.
 - **SEO e prévias:** o plugin `seoPages` (`vite.config.ts`) gera no build um HTML por rota de `prerenderRoutes()`, em `rota.html` e `rota/index.html`. Cada um tem título, descrição, canonical e Open Graph (`public/og.jpg`, 1200×630). O plugin também gera o `sitemap.xml`.
   - Assim as rotas respondem 200, em vez de cair no 404.
   - No navegador, `useRouteMeta` (`App.tsx`) troca o `<title>` a cada rota.
@@ -101,7 +111,11 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 
 ### Estado do cliente
 
-- Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`) e a preferência de alertas (`useGoalAlerts`).
+- Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`), a preferência de alertas (`useGoalAlerts`) e a seleção favorita (`useFavoriteTeam`, chave `…:favorite:v1`).
+- **Seleção favorita:** sem escolha, `slug` é null e as telas sugerem a seleção da casa (`SUGGESTED_FAVORITE`), sem tratá-la como escolhida.
+  - Ela aparece no Início, na aba da favorita, com destaque na tabela do grupo (`GroupCard`) e nos cards de `/jogos`, e no filtro "Só {seleção}".
+  - Na página da seleção, o botão "Favoritar" alterna a escolha.
+  - A lista de seleções definidas é `DEFINED_TEAMS` (`data/groups.ts`), que exclui as vagas da repescagem.
 - O `localStorage` usa chaves versionadas `${TOURNAMENT.storagePrefix}:<nome>:v<n>`, sempre com `try/catch` e validação de shape (ver `utils/myTeamStorage.ts`).
 - O app só mostra placar real: o da ESPN ou o fixo de `matches.ts`. A edição manual de placar foi removida, e nada digitado pelo usuário pode aparecer como resultado oficial. Os ids de jogo (M1…) se repetem entre torneios, então nunca reaproveite o prefixo.
 - O palpite do Simulador (`BracketView`) vai para a URL em `?b=` (base64url, `utils/shareState.ts`). O reset em cascata usa BFS sobre `next` (`utils/bracketUtils.ts`).
@@ -118,7 +132,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - Renderize sempre com `<Flag emoji={...} />` (`components/Flag.tsx`, SVGs do `country-flag-icons`), nunca o emoji cru: o Windows não desenha bandeira emoji.
   - Os dados continuam em emoji. Uma seleção nova precisa entrar no mapa `FLAGS` de `Flag.tsx`.
   - A única exceção é dentro de `<option>`, que não aceita SVG.
-- **Cabeçalho:** o hero completo só aparece em `/` e `/grupos`; as outras rotas usam a barra compacta (`Header.tsx`, `HERO_PATHS`). As abas (`TabNav`) ficam fixas no topo.
+- **Cabeçalho:** o hero completo (contagem regressiva) só aparece no Início e só antes da Copa. Durante o torneio, o Início abre direto nos jogos do dia, e as outras rotas usam a barra compacta (`Header.tsx`). As abas (`TabNav`) ficam fixas no topo.
 
 ## Atualizações previstas
 

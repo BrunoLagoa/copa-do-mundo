@@ -1,4 +1,5 @@
-import type { Group } from '../types';
+import type { Group, GroupId } from '../types';
+import { toSlug } from '../utils/slug';
 
 /**
  * Grupos da Copa do Mundo Feminina 2027 — sorteio oficial de 11/dez/2026.
@@ -90,3 +91,19 @@ export const GROUPS: Group[] = [
     ],
   },
 ];
+
+/** Seleção já definida (as vagas da repescagem ficam de fora até a decisão). */
+export interface TeamRef {
+  slug: string;
+  name: string;
+  flag: string;
+  group: GroupId;
+  isHost: boolean;
+}
+
+/** As seleções definidas, na ordem dos grupos — base de páginas, favorita e agendas. */
+export const DEFINED_TEAMS: TeamRef[] = GROUPS.flatMap((g) =>
+  g.teams
+    .filter((t) => !t.isPlaceholder)
+    .map((t) => ({ slug: toSlug(t.name), name: t.name, flag: t.flag, group: g.id as GroupId, isHost: t.isHost })),
+);

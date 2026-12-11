@@ -8,9 +8,8 @@
  * Sem dados inventados: só o que o app mostra (datas, grupos, sedes).
  */
 
-import { GROUPS } from './groups';
+import { DEFINED_TEAMS, type TeamRef } from './groups';
 import { TOURNAMENT } from './tournament';
-import { toSlug } from '../utils/slug';
 
 export interface RouteMeta {
   title: string;
@@ -52,18 +51,7 @@ export const STATIC_ROUTE_META: Record<string, RouteMeta> = {
   },
 };
 
-interface TeamRef {
-  slug: string;
-  name: string;
-  group: string;
-}
-
-/** Seleções já definidas (as vagas da repescagem não têm página). */
-export const TEAM_REFS: TeamRef[] = GROUPS.flatMap((g) =>
-  g.teams.filter((t) => !t.isPlaceholder).map((t) => ({ slug: toSlug(t.name), name: t.name, group: g.id })),
-);
-
-const TEAM_BY_SLUG = new Map(TEAM_REFS.map((t) => [t.slug, t]));
+const TEAM_BY_SLUG = new Map(DEFINED_TEAMS.map((t) => [t.slug, t]));
 
 function teamMeta(t: TeamRef): RouteMeta {
   return {
@@ -93,10 +81,10 @@ export function canonicalPath(pathname: string): string {
 
 /** Todas as rotas que ganham HTML próprio no build (sem o base path). */
 export function prerenderRoutes(): string[] {
-  return [...Object.keys(STATIC_ROUTE_META), '/classificacao', ...TEAM_REFS.map((t) => `/team/${t.slug}`)];
+  return [...Object.keys(STATIC_ROUTE_META), '/classificacao', ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`)];
 }
 
 /** Rotas listadas no sitemap (sem redirecionamentos). */
 export function sitemapRoutes(): string[] {
-  return ['/', ...Object.keys(STATIC_ROUTE_META), ...TEAM_REFS.map((t) => `/team/${t.slug}`)];
+  return ['/', ...Object.keys(STATIC_ROUTE_META), ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`)];
 }

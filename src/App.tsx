@@ -4,12 +4,13 @@ import { Search } from 'lucide-react';
 import { GROUPS } from './data/groups';
 import { HAS_SQUADS } from './data/teams';
 import { Header } from './components/Header';
-import { GroupGrid } from './components/GroupGrid';
 import { BottomNav, TabNav } from './components/TabNav';
 import { GoalAlertsWatcher } from './components/GoalAlertsWatcher';
 import { routeMeta } from './data/routeMeta';
 
 // Rotas carregadas sob demanda (code-splitting) → bundle inicial menor.
+const HomeView = lazy(() => import('./components/HomeView').then((m) => ({ default: m.HomeView })));
+const GroupGrid = lazy(() => import('./components/GroupGrid').then((m) => ({ default: m.GroupGrid })));
 const BracketView = lazy(() => import('./components/BracketView').then((m) => ({ default: m.BracketView })));
 const KnockoutView = lazy(() => import('./components/KnockoutView').then((m) => ({ default: m.KnockoutView })));
 const TeamPage = lazy(() => import('./components/TeamPage').then((m) => ({ default: m.TeamPage })));
@@ -92,7 +93,7 @@ function AppRoutes() {
   const [query, setQuery] = useState('');
   const location = useLocation();
   useRouteMeta(location.pathname);
-  const isHome = location.pathname === '/' || location.pathname === '/grupos';
+  const isGroups = location.pathname === '/grupos';
   const isBracket = location.pathname === '/bracket' || location.pathname === '/knockout';
 
   const filteredGroups = query.trim()
@@ -105,11 +106,11 @@ function AppRoutes() {
 
   return (
     <>
-      {isHome && <SearchBar query={query} onChange={setQuery} />}
+      {isGroups && <SearchBar query={query} onChange={setQuery} />}
       <main id="conteudo" tabIndex={-1} className={`focus:outline-none ${isBracket ? 'w-full' : 'max-w-7xl mx-auto'}`}>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
-            <Route path="/" element={<Navigate to="grupos" replace />} />
+            <Route path="/" element={<HomeView />} />
             <Route path="/grupos" element={<GroupGrid groups={filteredGroups} />} />
             <Route path="/classificacao" element={<Navigate to="/grupos" replace />} />
             <Route path="/bracket" element={<BracketView />} />

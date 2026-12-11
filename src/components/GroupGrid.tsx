@@ -1,56 +1,12 @@
 import { Radio } from 'lucide-react';
-import type { Group, Team } from '../types';
-import { GROUPS } from '../data/groups';
-import { codeForSlug } from '../data/teamCodes';
-import { useStandings, type StandingRow } from '../hooks/useStandings';
-import { toSlug } from '../utils/slug';
+import type { Group } from '../types';
+import { useStandings } from '../hooks/useStandings';
+import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
+import { groupRows, HOST_SLUGS } from '../utils/groupRows';
 import { GroupCard } from './GroupCard';
 
 interface GroupGridProps {
   groups: Group[];
-}
-
-const HOST_SLUGS: ReadonlySet<string> = new Set(
-  GROUPS.flatMap((g) => g.teams.filter((t) => t.isHost).map((t) => toSlug(t.name))),
-);
-
-/** Linha zerada de uma seleção (antes do 1º jogo ou sem resposta da ESPN). */
-function emptyRow(team: Team): StandingRow {
-  const slug = team.isPlaceholder ? null : toSlug(team.name);
-  return {
-    code: (slug && codeForSlug(slug)) || team.name,
-    slug,
-    name: team.name,
-    flag: team.flag,
-    rank: 0,
-    points: 0,
-    played: 0,
-    wins: 0,
-    draws: 0,
-    losses: 0,
-    goalsFor: 0,
-    goalsAgainst: 0,
-    goalDiff: 0,
-    advanced: false,
-  };
-}
-
-/**
- * Linhas do grupo: com jogo disputado, a ordem oficial da ESPN (+ vagas ainda
- * abertas da repescagem no fim); antes disso, a ordem do sorteio (groups.ts) —
- * a ordem da ESPN pré-torneio é arbitrária.
- */
-function rowsFor(group: Group, espn: StandingRow[] | undefined): { rows: StandingRow[]; started: boolean } {
-  const started = Boolean(espn?.some((r) => r.played > 0));
-  if (started && espn) {
-    const missing = group.teams.filter((t) => t.isPlaceholder).slice(0, Math.max(0, 4 - espn.length));
-    return { rows: [...espn, ...missing.map(emptyRow)], started };
-  }
-  const bySlug = new Map((espn ?? []).filter((r) => r.slug).map((r) => [r.slug as string, r]));
-  return {
-    rows: group.teams.map((t) => (t.isPlaceholder ? emptyRow(t) : bySlug.get(toSlug(t.name)) ?? emptyRow(t))),
-    started: false,
-  };
 }
 
 function timeAgo(date: Date): string {
@@ -63,6 +19,7 @@ function timeAgo(date: Date): string {
 
 export function GroupGrid({ groups }: GroupGridProps) {
   const { available, byGroup, lastUpdated, loading, error } = useStandings();
+  const { slug: favoriteSlug } = useFavoriteTeam();
 
   return (
     <div className="p-4 md:p-6">
@@ -86,8 +43,18 @@ export function GroupGrid({ groups }: GroupGridProps) {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {groups.map((group) => {
-            const { rows, started } = rowsFor(group, byGroup[group.id]);
-            return <GroupCard key={group.id} group={group} rows={rows} started={started} hostSlugs={HOST_SLUGS} />;
+            const { rows, started } = groupRows(group, byGroup[group.id]);
+            return (
+              <GroupCard
+                key={group.id}
+                group={group}
+                rows={rows}
+                started={started}
+                hostSlugs={HOST_SLUGS}
+                favoriteSlug={favoriteSlug}
+                dense
+              />
+            );
           })}
         </div>
       )}

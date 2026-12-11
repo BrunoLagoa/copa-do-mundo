@@ -1,22 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BellRing, CheckCircle, ChevronDown, Clock, Landmark, MapPin, Radio, Trophy } from 'lucide-react';
+import { Bell, BellRing, CheckCircle, ChevronDown, Clock, Landmark, MapPin, Radio, Star, Trophy } from 'lucide-react';
 import {
   buildMatchList,
   getFixturesByPhase,
-  isFixtureFuture,
-  isFixtureToday,
   type MatchEntry,
 } from '../utils/matchDate';
 import { FIXTURES } from '../data/matches';
-import { AddToCalendarButton } from './AddToCalendarButton';
+import { CalendarSubscribe } from './CalendarSubscribe';
+import { useFavoriteTeam } from '../hooks/useFavoriteTeam';
 import { useLiveScores, type LiveScore } from '../hooks/useLiveScores';
 import { useKnockoutBracket, type KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { useGoalAlertsPref, type GoalAlertsState } from '../hooks/useGoalAlerts';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
 import { MatchDetailsPanel } from './MatchDetailsPanel';
 import type { MatchPhase } from '../types';
-import { TOURNAMENT } from '../data/tournament';
 import { Flag } from './Flag';
 
 const ALL_MATCHES = buildMatchList();
@@ -228,9 +226,11 @@ interface MatchCardProps {
   displayAway: number | null;
   live?: LiveScore | null;
   meta?: LiveScore | null;
+  /** Jogo da seleção favorita (card em destaque). */
+  isFavorite?: boolean;
 }
 
-function MatchCard({ match, displayHome, displayAway, live, meta }: MatchCardProps) {
+function MatchCard({ match, displayHome, displayAway, live, meta, isFavorite = false }: MatchCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const isLiveNow = Boolean(live?.isLive);
   // Detalhes da ESPN existem para qualquer jogo com event id (inclui futuros).
@@ -239,7 +239,7 @@ function MatchCard({ match, displayHome, displayAway, live, meta }: MatchCardPro
 
   return (
     <div
-      className={`bg-white dark:bg-gray-800 rounded-xl border overflow-hidden transition-shadow ${isLiveNow ? 'border-2 border-red-400 live-card-pulse' : 'border-gray-200 dark:border-gray-700'} hover:shadow-md`}
+      className={`bg-white dark:bg-gray-800 rounded-xl border overflow-hidden transition-shadow ${isLiveNow ? 'border-2 border-red-400 live-card-pulse' : isFavorite ? 'border-amber-300 ring-1 ring-amber-200 dark:border-amber-600 dark:ring-amber-800' : 'border-gray-200 dark:border-gray-700'} hover:shadow-md`}
     >
       {/* Cabeçalho */}
       <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-600">
@@ -250,6 +250,7 @@ function MatchCard({ match, displayHome, displayAway, live, meta }: MatchCardPro
               Grupo {match.group}
             </span>
           )}
+          {isFavorite && <Star size={12} className="fill-amber-400 text-amber-500" aria-label="Jogo da sua seleção" role="img" />}
         </div>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
@@ -322,6 +323,7 @@ type CardPropsGetter = (m: MatchEntry) => {
   displayAway: number | null;
   live: LiveScore | null;
   meta: LiveScore | null;
+  isFavorite: boolean;
 };
 
 // ─── DateGroup ────────────────────────────────────────────────────────────────
@@ -452,16 +454,25 @@ export function GamesView() {
   const live = useLiveScores();
   const { byMatchId: bracketByMatchId } = useKnockoutBracket();
   const alerts = useGoalAlertsPref();
+  const { team: favorite } = useFavoriteTeam();
+  const [onlyFavorite, setOnlyFavorite] = useState(false);
   const phases = getFixturesByPhase();
   const koPhases = phases.filter((p) => KO_PHASES.includes(p.phase));
 
+  const isFavoriteMatch = (m: MatchEntry) =>
+    Boolean(favorite) && (m.homeSlug === favorite?.slug || m.awaySlug === favorite?.slug);
+  // Filtro "só a minha seleção" (só existe com favorita escolhida).
+  const keep = (m: MatchEntry) => !onlyFavorite || !favorite || isFavoriteMatch(m);
+
   const pastGames = ALL_MATCHES.filter((m) => m.status === 'past')
-    .map((m) => applyBracketTeams(m, bracketByMatchId));
+    .map((m) => applyBracketTeams(m, bracketByMatchId))
+    .filter(keep);
   const todayGames = ALL_MATCHES.filter((m) => m.status === 'today')
-    .map((m) => applyBracketTeams(m, bracketByMatchId));
+    .map((m) => applyBracketTeams(m, bracketByMatchId))
+    .filter(keep);
   // Cada jogo aparece uma vez: hoje e resultados (qualquer fase), próximos da
   // fase de grupos aqui e próximos do mata-mata na seção própria, por fase.
-  const upcomingGames = ALL_MATCHES.filter((m) => m.status === 'future' && m.phase === 'group');
+  const upcomingGames = ALL_MATCHES.filter((m) => m.status === 'future' && m.phase === 'group').filter(keep);
   const upcomingGroups = groupByShortDate(upcomingGames);
   const pastGroups = groupByShortDate([...pastGames].reverse());
   const hasAnyContent = ALL_MATCHES.length > 0;
@@ -478,7 +489,8 @@ export function GamesView() {
   // como as outras seções, mas mantendo o cabeçalho da fase quando ela muda.
   const koDateGroups = koPhases.flatMap((p) => {
     const games = ALL_MATCHES.filter((m) => m.phase === p.phase && m.status === 'future')
-      .map((m) => applyBracketTeams(m, bracketByMatchId));
+      .map((m) => applyBracketTeams(m, bracketByMatchId))
+      .filter(keep);
     return groupByShortDate(games).map((g) => ({
       phase: p.phase,
       label: p.label,
@@ -523,6 +535,7 @@ export function GamesView() {
       // em displayHome/displayAway acima).
       live: liveScore ?? (koLive?.isLive ? koLive : null),
       meta: metaEntry ?? koLive,
+      isFavorite: isFavoriteMatch(m),
     };
   }
 
@@ -533,14 +546,31 @@ export function GamesView() {
         <div className="min-w-0 w-full sm:flex-1">
           <LiveStatusBar state={live} alerts={alerts} />
         </div>
-        <AddToCalendarButton
-          fixtures={FIXTURES.filter((f) => isFixtureToday(f) || isFixtureFuture(f))}
-          calName={TOURNAMENT.name}
-          filename={`${TOURNAMENT.storagePrefix}-jogos`}
-          label="Próximos na agenda"
-          className="w-full shrink-0 justify-center sm:w-auto sm:justify-start"
-        />
+        <div className="flex shrink-0 gap-2">
+          {favorite && (
+            <button
+              type="button"
+              onClick={() => setOnlyFavorite((v) => !v)}
+              aria-pressed={onlyFavorite}
+              className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-green-500 sm:flex-none ${
+                onlyFavorite
+                  ? 'border-amber-400 bg-amber-100 text-amber-900 dark:border-amber-600 dark:bg-amber-900/40 dark:text-amber-100'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700'
+              }`}
+            >
+              <Star size={13} className={onlyFavorite ? 'fill-amber-400 text-amber-500' : ''} aria-hidden />
+              Só {favorite.name}
+            </button>
+          )}
+          <CalendarSubscribe slug={null} fixtures={FIXTURES} className="flex-1 justify-center sm:flex-none" />
+        </div>
       </div>
+
+      {onlyFavorite && favorite && pastGames.length + todayGames.length + upcomingGames.length + koDateGroups.length === 0 && (
+        <p className="py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+          Nenhum jogo de {favorite.name} por aqui. O mata-mata aparece quando a vaga for decidida.
+        </p>
+      )}
 
       {/* Jogos de hoje */}
       {todayGames.length > 0 && (

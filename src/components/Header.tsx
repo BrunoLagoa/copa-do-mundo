@@ -9,11 +9,9 @@ import {
 import { useLiveScores } from '../hooks/useLiveScores';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import { TournamentCountdown } from './TournamentCountdown';
-import { TOURNAMENT } from '../data/tournament';
+import { TOURNAMENT, todayBRT } from '../data/tournament';
 import { Flag } from './Flag';
 
-/** Rotas que recebem o cabeçalho completo (hero). As demais usam a barra compacta. */
-const HERO_PATHS = new Set(['/', '/grupos']);
 
 /** Selo "ao vivo" — só quando há jogo rolando; leva para /jogos. */
 function LiveBadge({ count }: { count: number }) {
@@ -67,13 +65,15 @@ export function Header() {
   const liveCount = groups.liveCount + knockout.liveCount;
   const showLive = (groups.available || knockout.available) && liveCount > 0;
 
-  // Fora da página inicial: barra compacta, para o conteúdo aparecer logo no celular.
-  if (!HERO_PATHS.has(pathname)) {
+  // Hero (com a contagem regressiva) só no Início e só antes da Copa: durante o
+  // torneio, o Início abre direto nos jogos do dia; nas demais rotas, barra compacta.
+  const hero = pathname === '/' && todayBRT() < TOURNAMENT.startDate;
+  if (!hero) {
     return (
       <header className="bg-gradient-to-r from-emerald-700 to-green-800 text-white dark:from-emerald-950 dark:to-gray-950">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:px-6">
           <Link
-            to="/grupos"
+            to="/"
             className="flex min-w-0 items-center gap-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <Trophy size={18} className="shrink-0 text-amber-300" aria-hidden />
