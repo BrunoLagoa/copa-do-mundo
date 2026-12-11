@@ -58,7 +58,7 @@ export function MatchMomentum({
   return (
     <div className="space-y-2">
       {/* Legenda */}
-      <div className="flex items-center justify-between text-[10px] font-semibold text-gray-600 dark:text-gray-300">
+      <div className="flex items-center justify-between text-xs font-semibold text-gray-600 dark:text-gray-300">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: hColor }} />
           {abbr(homeName)}
@@ -134,7 +134,7 @@ export function MatchMomentum({
       </div>
 
       {/* Eixo */}
-      <div className="relative h-3 text-[9px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">
+      <div className="relative h-3.5 text-[10px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
         <span className="absolute left-0">IN</span>
         <span className="absolute -translate-x-1/2" style={{ left: `${pct(halftime)}%` }}>
           INT

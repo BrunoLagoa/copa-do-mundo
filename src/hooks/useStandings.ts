@@ -16,6 +16,7 @@ import { codeForSlug, slugForCode } from '../data/teamCodes';
 import { getTeamDetail } from '../data/teams';
 import { isTournamentLive } from '../data/tournament';
 import { ESPN_STANDINGS } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 
 /** Mapa código ESPN → bandeira emoji, derivado dos fixtures locais. */
 const FLAG_BY_CODE: Record<string, string> = {};
@@ -120,9 +121,8 @@ export function useStandings(): StandingsState {
     try {
       // SEM lang=pt: localizaria `team.abbreviation` e quebraria o casamento por
       // código FIFA (nomes/bandeiras vêm do nosso data local).
-      const res = await fetch(ESPN_STANDINGS, { signal: ctrl.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const parsed = parseStandings(await res.json());
+      // Cache curto compartilhado com o useTeamProfile (mesma URL).
+      const parsed = parseStandings(await fetchJson(ESPN_STANDINGS, { signal: ctrl.signal, maxAgeMs: 30_000 }));
       setByGroup(parsed);
       setAvailable(true);
       setLastUpdated(new Date());

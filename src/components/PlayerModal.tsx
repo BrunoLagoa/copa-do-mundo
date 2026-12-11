@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Player } from '../types';
 import { generateStats, positionGradient, playerAvatarUrl } from '../utils/playerStats';
 import { PLAYER_PHOTOS } from '../data/playerPhotos';
+import { Flag } from './Flag';
 
 interface Props {
   player: Player;
@@ -88,7 +89,7 @@ export default function PlayerModal({ player, teamSlug, teamFlag, onClose }: Pro
               <h2 className="text-2xl font-black text-white leading-tight">{player.name}</h2>
               <p className="text-white/60 text-sm mt-0.5">{player.club}</p>
             </div>
-            <span className="text-4xl leading-none ml-2">{teamFlag}</span>
+            <Flag emoji={teamFlag} className="text-4xl ml-2" />
           </div>
         </div>
 

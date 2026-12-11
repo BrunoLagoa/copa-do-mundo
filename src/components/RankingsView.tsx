@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Radio, Goal, Clock, AlertTriangle, Crown, Users } from 'lucide-react';
 import { useTournamentLeaders, type Scorer, type GoalMoment } from '../hooks/useTournamentLeaders';
+import { Flag } from './Flag';
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
@@ -39,7 +40,7 @@ function TeamCrest({ flag, logo, name, size = 'md' }: {
 }) {
   const cls = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-base' : 'text-xl';
   const img = size === 'lg' ? 'h-9 w-9' : size === 'sm' ? 'h-4 w-4' : 'h-5 w-5';
-  if (flag) return <span className={`${cls} leading-none`}>{flag}</span>;
+  if (flag) return <Flag emoji={flag} className={cls} />;
   if (logo) return <img src={logo} alt={name} className={`${img} object-contain`} loading="lazy" />;
   return <span className={`${cls} leading-none`}>🏳️</span>;
 }
@@ -71,15 +72,15 @@ function PodiumCard({ scorer, rank }: { scorer: Scorer; rank: number }) {
       <p className="mt-2 line-clamp-2 text-sm font-bold leading-tight text-gray-900 dark:text-gray-100">
         {scorer.shortName}
       </p>
-      <p className="mt-0.5 w-full truncate text-[11px] text-gray-400 dark:text-gray-500">{scorer.teamName}</p>
+      <p className="mt-0.5 w-full truncate text-xs text-gray-500 dark:text-gray-400">{scorer.teamName}</p>
       <div className="mt-2 flex items-baseline gap-1">
         <span className={`font-extrabold tabular-nums ${featured ? 'text-3xl text-amber-500' : 'text-2xl text-gray-800 dark:text-gray-100'}`}>
           {scorer.goals}
         </span>
-        <span className="text-xs font-medium text-gray-400">{scorer.goals === 1 ? 'gol' : 'gols'}</span>
+        <span className="text-xs font-medium text-gray-500 dark:text-gray-400">{scorer.goals === 1 ? 'gol' : 'gols'}</span>
       </div>
       {scorer.penalties > 0 && (
-        <span className="mt-1 text-[10px] text-gray-400 dark:text-gray-500">{scorer.penalties} de pênalti</span>
+        <span className="mt-1 text-xs text-gray-500 dark:text-gray-400">{scorer.penalties} de pênalti</span>
       )}
     </div>
   );
@@ -109,7 +110,7 @@ function Podium({ top }: { top: RankedScorer[] }) {
 function ScorerRow({ scorer, rank }: { scorer: Scorer; rank: number }) {
   const inner = (
     <div className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/40">
-      <span className="w-8 shrink-0 text-center text-sm font-bold tabular-nums text-gray-400 dark:text-gray-500">
+      <span className="w-8 shrink-0 text-center text-sm font-bold tabular-nums text-gray-500 dark:text-gray-400">
         {rank}º
       </span>
       <TeamCrest flag={scorer.teamFlag} logo={scorer.teamLogo} name={scorer.teamName} size="md" />
@@ -117,14 +118,14 @@ function ScorerRow({ scorer, rank }: { scorer: Scorer; rank: number }) {
         <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors">
           {scorer.shortName}
         </p>
-        <p className="truncate text-[11px] text-gray-400 dark:text-gray-500">
+        <p className="truncate text-xs text-gray-500 dark:text-gray-400">
           {scorer.teamName}
           {scorer.penalties > 0 && <span className="ml-1.5">· {scorer.penalties} pen</span>}
         </p>
       </div>
       <div className="shrink-0 text-right tabular-nums">
         <span className="text-base font-extrabold text-gray-800 dark:text-gray-100">{scorer.goals}</span>
-        <span className="ml-0.5 text-[10px] font-medium text-gray-400">G</span>
+        <span className="ml-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">G</span>
       </div>
     </div>
   );
@@ -142,17 +143,17 @@ function GoalItem({ goal }: { goal: GoalMoment }) {
     <div className="flex items-center gap-3 px-3 py-2.5">
       <div className="flex w-9 shrink-0 flex-col items-center">
         <TeamCrest flag={goal.teamFlag} logo={goal.teamLogo} name={goal.teamName} size="sm" />
-        <span className="mt-0.5 text-[10px] font-bold tabular-nums text-green-600 dark:text-green-400">
+        <span className="mt-0.5 text-xs font-bold tabular-nums text-green-600 dark:text-green-400">
           {goal.clock || '—'}
         </span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">
           {goal.shortName}
-          {goal.penalty && <span className="ml-1.5 text-[10px] font-medium text-gray-400">(pênalti)</span>}
-          {goal.ownGoal && <span className="ml-1.5 text-[10px] font-medium text-red-400">(contra)</span>}
+          {goal.penalty && <span className="ml-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">(pênalti)</span>}
+          {goal.ownGoal && <span className="ml-1.5 text-xs font-medium text-red-400">(contra)</span>}
         </p>
-        <p className="truncate text-[11px] text-gray-400 dark:text-gray-500">
+        <p className="truncate text-xs text-gray-500 dark:text-gray-400">
           <span className="font-mono">{goal.matchLabel}</span>
           {goal.matchLabel && ' · '}
           {relativeDay(goal.date)}
@@ -171,7 +172,7 @@ function SectionTitle({ icon, children, count }: { icon: React.ReactNode; childr
       {icon}
       {children}
       {count != null && (
-        <span className="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-[10px] font-semibold text-gray-500 dark:text-gray-400 normal-case tracking-normal">
+        <span className="rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs font-semibold text-gray-500 dark:text-gray-400 normal-case tracking-normal">
           {count}
         </span>
       )}
@@ -201,14 +202,14 @@ function StatCard({ icon, label, value, sub, to }: {
 }) {
   const inner = (
     <>
-      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
         {icon}
         <span className="truncate">{label}</span>
       </div>
       <p className="mt-1 truncate text-lg font-extrabold leading-tight text-gray-900 group-hover:text-green-600 dark:text-gray-100 dark:group-hover:text-green-400">
         {value}
       </p>
-      {sub && <p className="truncate text-[11px] text-gray-400 dark:text-gray-500">{sub}</p>}
+      {sub && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
     </>
   );
   const cls = 'block rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800';
@@ -268,8 +269,8 @@ function SegTabs({ tab, onChange, scorerCount, goalCount }: {
         : 'text-gray-500 dark:text-gray-400'
     }`;
   const pill = (active: boolean) =>
-    `rounded-full px-1.5 text-[10px] font-bold tabular-nums ${
-      active ? 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' : 'text-gray-400'
+    `rounded-full px-1.5 text-xs font-bold tabular-nums ${
+      active ? 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400' : 'text-gray-500 dark:text-gray-400'
     }`;
   return (
     <div className="flex gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800 lg:hidden">
@@ -292,7 +293,7 @@ function EmptyState() {
     <div className="rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 px-6 py-12 text-center">
       <Goal size={32} className="mx-auto text-gray-300 dark:text-gray-600" />
       <p className="mt-3 text-sm font-semibold text-gray-600 dark:text-gray-300">Ainda não há gols no torneio</p>
-      <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
         A artilharia aparece aqui automaticamente assim que a bola rolar.
       </p>
     </div>
@@ -320,14 +321,14 @@ export function RankingsView() {
             <Trophy size={20} className="text-amber-500" />
             Destaques
           </h1>
-          <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
             Artilharia e gols do torneio · dados ao vivo da ESPN
           </p>
         </div>
         {lastUpdated && (
-          <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-green-50 dark:bg-green-900/20 px-2.5 py-1 text-[11px] font-medium text-green-700 dark:text-green-400">
-            <Radio size={11} className="animate-pulse" />
-            {lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+          <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-green-50 dark:bg-green-900/20 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
+            <Radio size={11} className="animate-pulse motion-reduce:animate-none" aria-hidden />
+            Atualizado {lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
           </span>
         )}
       </div>
@@ -375,7 +376,7 @@ export function RankingsView() {
                   ))}
                 </ScrollPanel>
               ) : (
-                <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-400 dark:border-gray-700 dark:text-gray-500">
+                <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
                   O pódio acima reúne todas as artilheiras até agora.
                 </p>
               )}
@@ -393,7 +394,7 @@ export function RankingsView() {
                   ))}
                 </ScrollPanel>
               ) : (
-                <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-400 dark:border-gray-700 dark:text-gray-500">
+                <p className="rounded-2xl border border-dashed border-gray-200 px-4 py-6 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
                   Nenhum gol registrado ainda.
                 </p>
               )}

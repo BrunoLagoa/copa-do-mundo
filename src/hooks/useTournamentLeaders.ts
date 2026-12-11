@@ -8,18 +8,16 @@
  *   - Artilharia: gols por jogador (exclui gols-contra), com nº de pênaltis;
  *   - Gols recentes: a linha do tempo de gols do torneio, mais novos primeiro.
  *
- * Sem backend, sem chave: CORS aberto. Poll de 60s com a aba visível, igual aos
- * demais hooks. Cada gol é casado ao NOSSO time (nome PT-BR, bandeira, slug) pelo
+ * Sem backend, sem chave: CORS aberto. Os eventos vêm do store compartilhado
+ * `useScoreboard` (mesma requisição dos placares ao vivo). Cada gol é casado ao NOSSO time (nome PT-BR, bandeira, slug) pelo
  * código FIFA (`team.abbreviation`); sem match, cai no nome/escudo da ESPN.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { FIXTURES } from '../data/matches';
 import { slugForCode } from '../data/teamCodes';
 import { getTeamDetail } from '../data/teams';
-import { isTournamentLive } from '../data/tournament';
-import { ESPN_SEASON_SCOREBOARD } from '../utils/espn';
-const POLL_MS = 60_000;
+import { useScoreboard } from './useScoreboard';
 
 /** Mapas slug → bandeira emoji / nome PT-BR, derivados dos fixtures locais. */
 const FLAG_BY_SLUG: Record<string, string> = {};
@@ -212,52 +210,8 @@ function clockMinutes(clock: string): number {
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function useTournamentLeaders(): TournamentLeadersState {
-  const [scorers, setScorers] = useState<Scorer[]>([]);
-  const [recentGoals, setRecentGoals] = useState<GoalMoment[]>([]);
-  const [available, setAvailable] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-
-  const fetchLeaders = useCallback(async () => {
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setLoading(true);
-    try {
-      // SEM lang=pt: localizaria `team.abbreviation` e quebraria o casamento por
-      // código FIFA. Nomes/escudos vêm do nosso data local.
-      const res = await fetch(ESPN_SEASON_SCOREBOARD, { signal: ctrl.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const { scorers, recentGoals } = parse(await res.json());
-      setScorers(scorers);
-      setRecentGoals(recentGoals);
-      setAvailable(true);
-      setLastUpdated(new Date());
-      setError(false);
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    const initial = setTimeout(() => void fetchLeaders(), 0);
-    const tick = () => {
-      // Fora do período do torneio não surgem gols novos → sem polling.
-      if (document.visibilityState === 'visible' && isTournamentLive()) void fetchLeaders();
-    };
-    const timer = setInterval(tick, POLL_MS);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearTimeout(initial);
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', tick);
-      abortRef.current?.abort();
-    };
-  }, [fetchLeaders]);
+  const { events, available, lastUpdated, loading, error } = useScoreboard();
+  const { scorers, recentGoals } = useMemo(() => parse({ events }), [events]);
 
   return useMemo(
     () => ({

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { searchPlayers } from '../utils/playerSearch';
 import { playerAvatarUrl, positionGradient } from '../utils/playerStats';
+import { Flag } from './Flag';
 
 export function PlayerSearchView() {
   const [query, setQuery] = useState('');
@@ -18,7 +19,7 @@ export function PlayerSearchView() {
       <div className="relative mb-6">
         <Search
           size={16}
-          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none"
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none"
         />
         <input
           type="text"
@@ -26,7 +27,7 @@ export function PlayerSearchView() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar por nome, clube ou posição..."
           autoFocus
-          className="w-full pl-10 pr-4 py-3 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition shadow-sm"
+          className="w-full pl-10 pr-4 py-3 text-sm rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition shadow-sm"
         />
       </div>
 
@@ -37,7 +38,7 @@ export function PlayerSearchView() {
           <p className="text-gray-500 dark:text-gray-400 text-sm">
             Digite ao menos 2 caracteres para buscar jogadores
           </p>
-          <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">
+          <p className="text-gray-500 dark:text-gray-400 text-xs mt-1">
             Você pode buscar por nome, clube ou posição
           </p>
         </div>
@@ -85,13 +86,13 @@ export function PlayerSearchView() {
                       {player.name}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{player.club}</p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500">{player.position}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">{player.position}</p>
                   </div>
 
                   {/* Flag + camisa */}
                   <div className="flex flex-col items-center shrink-0">
-                    <span className="text-xl leading-none">{teamFlag}</span>
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">#{player.number}</span>
+                    <Flag emoji={teamFlag} className="text-xl" />
+                    <span className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">#{player.number}</span>
                   </div>
                 </Link>
               );

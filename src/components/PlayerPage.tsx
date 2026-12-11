@@ -10,6 +10,7 @@ import {
 } from '../utils/playerStats';
 import { PLAYER_PHOTOS } from '../data/playerPhotos';
 import { TOURNAMENT } from '../data/tournament';
+import { Flag } from './Flag';
 
 interface LocationState {
   player?: Player;
@@ -175,7 +176,7 @@ export function PlayerPage() {
 
           {/* Team info */}
           <div className="flex items-center gap-2 mt-3">
-            <span className="text-2xl">{teamFlag}</span>
+            <Flag emoji={teamFlag} className="text-2xl" />
             <span className="text-white/70 text-sm">{team.team.name} · {TOURNAMENT.shortName}</span>
           </div>
         </div>
@@ -200,7 +201,7 @@ export function PlayerPage() {
           </div>
           <div className="w-px h-10 bg-gray-200 dark:bg-zinc-700" />
           <div className="text-center">
-            <p className="text-3xl">{teamFlag}</p>
+            <p className="text-3xl"><Flag emoji={teamFlag} /></p>
             <p className="text-gray-500 dark:text-zinc-500 text-xs uppercase tracking-wide">Seleção</p>
           </div>
           <div className="w-px h-10 bg-gray-200 dark:bg-zinc-700" />
@@ -235,7 +236,7 @@ export function PlayerPage() {
                   </div>
                   <p className="text-2xl font-black text-gray-900 dark:text-white mb-2">
                     {stat.value}
-                    <span className="text-sm font-normal text-gray-400 dark:text-zinc-500 ml-0.5">{stat.unit}</span>
+                    <span className="text-sm font-normal text-gray-500 dark:text-zinc-500 ml-0.5">{stat.unit}</span>
                   </p>
                   <div className="h-1.5 bg-gray-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                     <div
@@ -292,7 +293,7 @@ export function PlayerPage() {
         )}
 
         {/* ── Disclaimer ── */}
-        <p className="text-gray-400 dark:text-zinc-600 text-xs text-center pb-4">
+        <p className="text-gray-500 dark:text-zinc-600 text-xs text-center pb-4">
           Dados projetados — estatísticas são estimativas para fins ilustrativos.
         </p>
       </div>

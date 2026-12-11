@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { espnIdForSlug } from '../data/espnTeams';
 import { TOURNAMENT, isEspnRosterTrusted, isTournamentLive } from '../data/tournament';
 import { ESPN_SITE, ESPN_STANDINGS } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 
 const ROSTER_BASE = `${ESPN_SITE}/teams`;
 const CORE_TEAMS = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${TOURNAMENT.espnLeague}/teams`;
@@ -205,17 +206,14 @@ export function useTeamProfile(slug: string | undefined): TeamProfileState {
       try {
         // SEM lang=pt: localizaria códigos de posição e siglas, quebrando o
         // agrupamento por posição e o casamento por código.
-        const opts = { signal: ctrl.signal, cache: 'no-store' as const };
-        const getJson = async (url: string) => {
-          const res = await fetch(url, opts);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return res.json();
-        };
+        // Cache curto compartilhado: a classificação é a mesma do useStandings.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const getJson = (url: string, maxAgeMs: number) => fetchJson<any>(url, { signal: ctrl.signal, maxAgeMs });
         const [teamRes, standingsRes, rosterRes] = await Promise.allSettled([
-          getJson(`${CORE_TEAMS}/${id}`),
-          getJson(ESPN_STANDINGS),
+          getJson(`${CORE_TEAMS}/${id}`, 10 * 60_000),
+          getJson(ESPN_STANDINGS, 30_000),
           withRoster && isEspnRosterTrusted()
-            ? getJson(`${ROSTER_BASE}/${id}/roster`)
+            ? getJson(`${ROSTER_BASE}/${id}/roster`, 10 * 60_000)
             : Promise.resolve(null),
         ]);
         if (ctrl.signal.aborted) return;

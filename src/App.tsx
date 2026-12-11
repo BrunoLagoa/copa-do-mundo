@@ -6,6 +6,7 @@ import { HAS_SQUADS } from './data/teams';
 import { Header } from './components/Header';
 import { GroupGrid } from './components/GroupGrid';
 import { TabNav } from './components/TabNav';
+import { GoalAlertsWatcher } from './components/GoalAlertsWatcher';
 
 // Rotas carregadas sob demanda (code-splitting) → bundle inicial menor.
 const StandingsView = lazy(() => import('./components/StandingsView').then((m) => ({ default: m.StandingsView })));
@@ -23,7 +24,7 @@ const NewsView = lazy(() => import('./components/NewsView').then((m) => ({ defau
 function RouteFallback() {
   return (
     <div className="flex items-center justify-center py-24">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-green-500 border-t-transparent" />
+      <span role="status" aria-label="Carregando" className="h-6 w-6 animate-spin rounded-full border-2 border-green-500 border-t-transparent motion-reduce:animate-none" />
     </div>
   );
 }
@@ -54,14 +55,14 @@ function SearchBar({ query, onChange }: { query: string; onChange: (v: string) =
       <div className="relative max-w-sm">
         <Search
           size={15}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none"
+          className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 pointer-events-none"
         />
         <input
           type="text"
           value={query}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Buscar seleção..."
-          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
+          className="w-full pl-8 pr-3 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition"
         />
       </div>
     </div>
@@ -85,7 +86,7 @@ function AppRoutes() {
   return (
     <>
       {isHome && <SearchBar query={query} onChange={setQuery} />}
-      <main className={isBracket ? 'w-full' : 'max-w-7xl mx-auto'}>
+      <main id="conteudo" tabIndex={-1} className={`focus:outline-none ${isBracket ? 'w-full' : 'max-w-7xl mx-auto'}`}>
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Navigate to="grupos" replace />} />
@@ -111,6 +112,13 @@ function AppRoutes() {
 function App() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-green-800 focus:shadow-lg"
+      >
+        Pular para o conteúdo
+      </a>
+      <GoalAlertsWatcher />
       <Header />
       <TabNav />
       <AppRoutes />

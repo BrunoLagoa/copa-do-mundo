@@ -34,11 +34,15 @@ const NEXT_ROUND: Record<string, string> = { ro16: 'qf', qf: 'sf', sf: 'final' }
 
 const FIXTURE_BY_ID = new Map(FIXTURES.map((f) => [f.id, f]));
 
-/** "1º do Grupo A" → { name, seed: "1º A" }; jogos sem placeholder de grupo → null. */
+/**
+ * "1º do Grupo A" → { name, seed: "1º A", isPlaceholder }; jogos sem placeholder
+ * de grupo → null. É só um RÓTULO de vaga: não é seleção e não pode receber
+ * palpite no Simulador.
+ */
 function seedFor(name: string, placeholder: { kind: 'winner' | 'runner'; group: string } | undefined): BracketTeam | null {
   if (!placeholder) return null;
   const pos = placeholder.kind === 'winner' ? '1º' : '2º';
-  return { name, flag: TBD_FLAG, isHost: false, seed: `${pos} ${placeholder.group}` };
+  return { name, flag: TBD_FLAG, isHost: false, isPlaceholder: true, seed: `${pos} ${placeholder.group}` };
 }
 
 export const ROUNDS: Round[] = ROUND_LAYOUT.map((round) => ({

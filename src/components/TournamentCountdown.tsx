@@ -7,6 +7,7 @@ import {
   getOpeningFixture,
   parseFixtureDateTime,
 } from '../utils/matchDate';
+import { Flag } from './Flag';
 
 /**
  * Contagem regressiva do cabeçalho: até o jogo de abertura e, depois que a bola
@@ -89,10 +90,10 @@ export function TournamentCountdown() {
   const when = f.time ? `${f.time} (Brasília)` : 'horário a definir';
 
   return (
-    <div className="mt-6 flex flex-col items-center">
+    <div className="mt-4 flex flex-col items-center sm:mt-6">
       <div className="flex items-center gap-1.5 text-amber-300">
         <Icon size={12} aria-hidden />
-        <span className="text-[10px] font-bold uppercase tracking-[0.22em]">
+        <span className="text-xs font-bold uppercase tracking-[0.22em]">
           {milestone.title}
         </span>
       </div>
@@ -115,7 +116,7 @@ export function TournamentCountdown() {
             <div className="text-xl font-black tabular-nums leading-tight sm:text-2xl">
               {pad(left[key])}
             </div>
-            <div className="text-[9px] font-semibold uppercase tracking-wider text-green-100/70">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-green-100/70">
               {label}
             </div>
           </div>
@@ -124,10 +125,10 @@ export function TournamentCountdown() {
 
       {teamsKnown && (
         <p className="mt-2.5 text-xs font-semibold text-white/90">
-          {f.homeFlag} {f.homeTeam} × {f.awayTeam} {f.awayFlag}
+          <Flag emoji={f.homeFlag} /> {f.homeTeam} × {f.awayTeam} <Flag emoji={f.awayFlag} />
         </p>
       )}
-      <p className={`${teamsKnown ? 'mt-1' : 'mt-2.5'} text-[11px] font-medium text-green-100/70`}>
+      <p className={`${teamsKnown ? 'mt-1' : 'mt-2.5'} text-xs font-medium text-green-100/70`}>
         {formatShortDate(f.date)} · {when} · {f.venue}
       </p>
     </div>

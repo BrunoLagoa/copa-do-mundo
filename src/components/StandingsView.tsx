@@ -13,6 +13,7 @@ import { Radio } from 'lucide-react';
 import { GROUPS } from '../data/groups';
 import { useStandings, type StandingRow } from '../hooks/useStandings';
 import { groupScenarios, type QualStatus } from '../utils/qualification';
+import { Flag } from './Flag';
 
 const GROUP_LETTERS = GROUPS.map((g) => g.id);
 
@@ -65,15 +66,15 @@ function zoneAccent(rank: number): string {
 function Row({ row, started }: { row: StandingRow; started: boolean }) {
   const name = (
     <span className="flex items-center gap-1.5 min-w-0">
-      <span className="text-base leading-none shrink-0">{row.flag ?? '🏳️'}</span>
+      <Flag emoji={row.flag ?? '🏳️'} className="text-base shrink-0" />
       <span className="truncate text-gray-800 dark:text-gray-100">{row.name}</span>
-      {row.advanced && <span title="Classificado" className="shrink-0 text-[9px]">✅</span>}
+      {row.advanced && <span title="Classificado" className="shrink-0 text-xs">✅</span>}
     </span>
   );
   return (
     <tr className={`${zoneAccent(started ? row.rank : 0)} border-b border-gray-100 dark:border-gray-700 last:border-b-0`}>
-      <td className="py-1.5 pl-2 pr-1 text-center text-[11px] font-bold tabular-nums text-gray-400 dark:text-gray-500">{(started && row.rank) || '–'}</td>
-      <td className="py-1.5 pr-2 text-[11px] font-semibold max-w-0 w-full">
+      <td className="py-1.5 pl-2 pr-1 text-center text-xs font-bold tabular-nums text-gray-500 dark:text-gray-400">{(started && row.rank) || '–'}</td>
+      <td className="py-1.5 pr-2 text-xs font-semibold max-w-0 w-full">
         {row.slug ? (
           <Link to={`/team/${row.slug}`} className="hover:text-green-600 dark:hover:text-green-400 transition-colors">
             {name}
@@ -82,12 +83,12 @@ function Row({ row, started }: { row: StandingRow; started: boolean }) {
           name
         )}
       </td>
-      <td className="px-1 py-1.5 text-center text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{row.played}</td>
-      <td className="px-1 py-1.5 text-center text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{row.wins}</td>
-      <td className="px-1 py-1.5 text-center text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{row.draws}</td>
-      <td className="px-1 py-1.5 text-center text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{row.losses}</td>
-      <td className="px-1 py-1.5 text-center text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</td>
-      <td className="px-1 py-1.5 pr-2 text-center text-[11px] font-bold tabular-nums text-gray-900 dark:text-gray-100">{row.points}</td>
+      <td className="px-1 py-1.5 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{row.played}</td>
+      <td className="px-1 py-1.5 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{row.wins}</td>
+      <td className="px-1 py-1.5 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{row.draws}</td>
+      <td className="px-1 py-1.5 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{row.losses}</td>
+      <td className="px-1 py-1.5 text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}</td>
+      <td className="px-1 py-1.5 pr-2 text-center text-xs font-bold tabular-nums text-gray-900 dark:text-gray-100">{row.points}</td>
     </tr>
   );
 }
@@ -107,15 +108,15 @@ function ScenarioFooter({ rows }: { rows: StandingRow[] }) {
 
   return (
     <div className="space-y-0.5 border-t border-gray-100 px-3 py-2 dark:border-gray-700">
-      <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Cenário · top 2</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Cenário · top 2</p>
       {qualified.length > 0 && (
-        <p className="flex items-start gap-1 text-[10px] text-green-700 dark:text-green-400">
+        <p className="flex items-start gap-1 text-xs text-green-700 dark:text-green-400">
           <span>🟢</span>
           <span><span className="font-bold">Classificado:</span> {qualified.map((r) => r.name).join(', ')}</span>
         </p>
       )}
       {contention.length > 0 && (
-        <p className="flex items-start gap-1 text-[10px] text-amber-700 dark:text-amber-500">
+        <p className="flex items-start gap-1 text-xs text-amber-700 dark:text-amber-500">
           <span>🟡</span>
           <span>
             <span className="font-bold">Em disputa:</span>{' '}
@@ -124,7 +125,7 @@ function ScenarioFooter({ rows }: { rows: StandingRow[] }) {
         </p>
       )}
       {eliminated.length > 0 && (
-        <p className="flex items-start gap-1 text-[10px] text-red-600 dark:text-red-400">
+        <p className="flex items-start gap-1 text-xs text-red-600 dark:text-red-400">
           <span>🔴</span>
           <span><span className="font-bold">Sem chances:</span> {eliminated.map((r) => r.name).join(', ')}</span>
         </p>
@@ -145,7 +146,7 @@ function GroupTable({ letter, rows }: { letter: string; rows: StandingRow[] | un
       {rows && rows.length > 0 ? (
         <table className="w-full">
           <thead>
-            <tr className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+            <tr className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               <th className="py-1 pl-2 pr-1 font-bold">#</th>
               <th className="py-1 pr-2 text-left font-bold">Time</th>
               <th className="px-1 py-1 font-bold" title="Jogos">J</th>
@@ -163,7 +164,7 @@ function GroupTable({ letter, rows }: { letter: string; rows: StandingRow[] | un
           </tbody>
         </table>
       ) : (
-        <p className="px-3 py-6 text-center text-xs text-gray-400 dark:text-gray-500">Carregando…</p>
+        <p className="px-3 py-6 text-center text-xs text-gray-500 dark:text-gray-400">Carregando…</p>
       )}
       {rows && rows.length > 0 && <ScenarioFooter rows={rows} />}
     </div>
@@ -181,7 +182,7 @@ export function StandingsView() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Classificação</h2>
         {available && (
-          <div className="flex items-center gap-1.5 text-[11px] text-gray-400 dark:text-gray-500">
+          <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             <Radio size={11} className={loading ? 'animate-pulse text-green-500' : ''} />
             <span className="tabular-nums">
               {error ? 'fonte indisponível' : lastUpdated ? `atualizado ${timeAgo(lastUpdated)}` : 'atualizando…'}
@@ -191,7 +192,7 @@ export function StandingsView() {
       </div>
 
       {/* Legenda */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-gray-500 dark:text-gray-400">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
         <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-green-500" /> 1º e 2º — classificados às oitavas</span>
         <span className="flex items-center gap-1">✅ classificado</span>
       </div>

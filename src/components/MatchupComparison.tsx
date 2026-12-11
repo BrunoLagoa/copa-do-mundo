@@ -14,6 +14,7 @@ import { useTeamProfile } from '../hooks/useTeamProfile';
 import { useTeamStats } from '../hooks/useTeamStats';
 import { useMatchDetails, type PastGame, type TeamStatRow } from '../hooks/useMatchDetails';
 import { espnIdForSlug } from '../data/espnTeams';
+import { Flag } from './Flag';
 
 /* ── Helpers visuais ─────────────────────────────────────────────────────── */
 
@@ -23,7 +24,7 @@ function hexColor(raw: string | null | undefined, fallback = '#16a34a'): string 
 }
 
 function FormDots({ form }: { form: string | null }) {
-  if (!form) return <span className="text-[10px] text-gray-400">—</span>;
+  if (!form) return <span className="text-xs text-gray-500 dark:text-gray-400">—</span>;
   const color = (c: string) =>
     c === 'W' ? 'bg-green-500' : c === 'L' ? 'bg-red-500' : 'bg-gray-400 dark:bg-gray-500';
   const label = (c: string) => (c === 'W' ? 'Vitória' : c === 'L' ? 'Derrota' : 'Empate');
@@ -138,11 +139,11 @@ function resultColor(r: PastGame['result']): string {
 
 function PastGameRow({ g }: { g: PastGame }) {
   return (
-    <div className="flex items-center gap-1.5 text-[10px] text-gray-600 dark:text-gray-300">
-      <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white ${resultColor(g.result)}`}>
+    <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
+      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${resultColor(g.result)}`}>
         {g.result ?? '–'}
       </span>
-      <span className="text-gray-400 dark:text-gray-500">{g.atVs}</span>
+      <span className="text-gray-500 dark:text-gray-400">{g.atVs}</span>
       {g.opponentLogo && <img src={g.opponentLogo} alt="" className="h-3 w-3 shrink-0 object-contain" loading="lazy" />}
       <span className="truncate" title={g.opponent}>{g.opponent}</span>
       <span className="ml-auto shrink-0 font-semibold tabular-nums">{g.score}</span>
@@ -152,7 +153,7 @@ function PastGameRow({ g }: { g: PastGame }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400 dark:text-gray-500">
+    <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-gray-500 dark:text-gray-400">
       {children}
     </p>
   );
@@ -161,7 +162,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function RecordPill({ record }: { record: TeamRecord }) {
   const gd = record.goalDiff > 0 ? `+${record.goalDiff}` : String(record.goalDiff);
   return (
-    <span className="text-[11px] tabular-nums text-gray-600 dark:text-gray-300">
+    <span className="text-xs tabular-nums text-gray-600 dark:text-gray-300">
       {record.played}J · {record.wins}V · {record.points} pts · SG {gd}
     </span>
   );
@@ -302,25 +303,25 @@ export function MatchupComparison({
               Análise do confronto
             </span>
             {isLive && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-900/40 dark:text-red-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700 dark:bg-red-900/40 dark:text-red-300">
                 <Radio size={9} className="animate-pulse" />
                 Ao vivo
               </span>
             )}
           </div>
           <p className="mt-0.5 truncate text-xs text-gray-500 dark:text-gray-400">
-            <span>{teamFlag} {teamName}</span>
-            <span className="mx-1.5 font-medium text-gray-400">·</span>
+            <span><Flag emoji={teamFlag} /> {teamName}</span>
+            <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
             <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(ourRecord)}</span>
             <span className="mx-1.5 text-gray-300 dark:text-gray-600">vs</span>
-            <span>{opponentFlag} {opponentName}</span>
-            <span className="mx-1.5 font-medium text-gray-400">·</span>
+            <span><Flag emoji={opponentFlag} /> {opponentName}</span>
+            <span className="mx-1.5 font-medium text-gray-500 dark:text-gray-400">·</span>
             <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{teaserPts(oppRecord)}</span>
           </p>
         </div>
         <ChevronDown
           size={18}
-          className={`shrink-0 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-gray-500 dark:text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -332,10 +333,10 @@ export function MatchupComparison({
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-gray-900/50">
                 <p className="mb-1 truncate text-xs font-bold" style={{ color: ourColor }}>
-                  {teamFlag} {teamName}
+                  <Flag emoji={teamFlag} /> {teamName}
                 </p>
                 {ourRecord ? <RecordPill record={ourRecord} /> : (
-                  <span className="text-[11px] text-gray-400">Sem dados</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">Sem dados</span>
                 )}
                 <div className="mt-2">
                   <FormDots form={ourForm} />
@@ -343,12 +344,12 @@ export function MatchupComparison({
               </div>
               <div className="rounded-xl bg-gray-50 px-3 py-2.5 dark:bg-gray-900/50">
                 <p className="mb-1 truncate text-xs font-bold" style={{ color: oppColor }}>
-                  {opponentFlag} {opponentName}
+                  <Flag emoji={opponentFlag} /> {opponentName}
                 </p>
                 {oppRecord ? <RecordPill record={oppRecord} /> : oppProfileLoading ? (
                   <div className="h-4 w-24 animate-pulse rounded bg-gray-200 dark:bg-gray-700" />
                 ) : (
-                  <span className="text-[11px] text-gray-400">Sem dados</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">Sem dados</span>
                 )}
                 <div className="mt-2">
                   <FormDots form={oppForm} />
@@ -394,7 +395,7 @@ export function MatchupComparison({
           )}
 
           {expanded && !hasStyleStats && !oppStatsLoading && ourStats && (
-            <p className="text-center text-xs text-gray-400 dark:text-gray-500">
+            <p className="text-center text-xs text-gray-500 dark:text-gray-400">
               Médias do torneio indisponíveis para um dos times.
             </p>
           )}
@@ -425,11 +426,11 @@ export function MatchupComparison({
               <SectionLabel>Últimos jogos</SectionLabel>
               <div className="grid grid-cols-2 gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{teamName}</p>
+                  <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{teamName}</p>
                   {ourLastFive.map((g, i) => <PastGameRow key={i} g={g} />)}
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{opponentName}</p>
+                  <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{opponentName}</p>
                   {oppLastFive.map((g, i) => <PastGameRow key={i} g={g} />)}
                 </div>
               </div>
@@ -440,9 +441,9 @@ export function MatchupComparison({
           {details.standings && details.standings.rows.length > 0 && (
             <div>
               <SectionLabel>Classificação do grupo</SectionLabel>
-              <table className="w-full text-[10px]">
+              <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-gray-400 dark:text-gray-500">
+                  <tr className="text-gray-500 dark:text-gray-400">
                     <th className="py-0.5 text-left font-semibold">Time</th>
                     <th className="px-0.5 text-center font-semibold">J</th>
                     <th className="px-0.5 text-center font-semibold">V</th>
@@ -462,7 +463,7 @@ export function MatchupComparison({
                     >
                       <td className="py-1 pr-1">
                         <span className="flex items-center gap-1">
-                          {r.flag && <span className="shrink-0">{r.flag}</span>}
+                          {r.flag && <Flag emoji={r.flag} className="shrink-0" />}
                           <span className="truncate" title={r.name}>{r.name}</span>
                         </span>
                       </td>
@@ -487,13 +488,13 @@ export function MatchupComparison({
           )}
 
           {loadingDetails && !hasStyleStats && details.headToHead.length === 0 && (
-            <p className="text-center text-xs text-gray-400 dark:text-gray-500">Carregando análise…</p>
+            <p className="text-center text-xs text-gray-500 dark:text-gray-400">Carregando análise…</p>
           )}
 
           {espnEventId && (
             <Link
               to="/jogos"
-              className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-green-600 hover:underline dark:text-green-400"
+              className="flex items-center justify-center gap-1.5 text-xs font-semibold text-green-600 hover:underline dark:text-green-400"
             >
               Ver lances completos
               <ExternalLink size={12} />

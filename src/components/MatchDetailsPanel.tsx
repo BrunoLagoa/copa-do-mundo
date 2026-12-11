@@ -31,6 +31,7 @@ import {
   type TimelineEvent,
   type VideoItem,
 } from '../hooks/useMatchDetails';
+import { Flag as TeamFlag } from './Flag';
 
 /** Local e horário vindos do nosso fixture (pt-BR), p/ "Informações do jogo". */
 export interface MatchInfoData {
@@ -67,9 +68,9 @@ function StatBar({ label, home, away, suffix = '' }: { label: string; home: numb
   const homePct = total > 0 ? (h / total) * 100 : 50;
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums text-gray-700 dark:text-gray-200">
+      <div className="flex items-center justify-between text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">
         <span>{home ?? '–'}{suffix}</span>
-        <span className="text-[9px] font-medium uppercase tracking-wider text-gray-400 dark:text-gray-500">{label}</span>
+        <span className="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</span>
         <span>{away ?? '–'}{suffix}</span>
       </div>
       <div className="flex h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
@@ -109,7 +110,7 @@ function DetailedStats({ rows }: { rows: TeamStatRow[] }) {
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="w-full text-center text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          className="w-full text-center text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           {expanded ? 'Ver menos' : `Ver todas (${rows.length})`}
         </button>
@@ -135,9 +136,9 @@ function MatchLeaders({ leaders }: { leaders: MatchLeader[] }) {
           key={i}
           className="rounded-lg border border-gray-100 bg-white px-2.5 py-1.5 dark:border-gray-700 dark:bg-gray-800"
         >
-          <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{l.category}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{l.category}</p>
           <div className="mt-0.5 flex items-baseline justify-between gap-1">
-            <span className="truncate text-[11px] font-semibold text-gray-800 dark:text-gray-100">{l.player}</span>
+            <span className="truncate text-xs font-semibold text-gray-800 dark:text-gray-100">{l.player}</span>
             <span className={`shrink-0 text-sm font-bold tabular-nums ${valueColor(l.side)}`}>{l.value}</span>
           </div>
         </div>
@@ -221,7 +222,7 @@ function TimelineRow({ ev, homeName, awayName, clip }: { ev: TimelineEvent; home
         type="button"
         title="Ver o gol (vídeo da ESPN)"
         onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
-        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-green-50 px-1 py-0.5 text-[9px] font-bold text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-green-50 px-1 py-0.5 text-xs font-bold text-green-700 hover:bg-green-100 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50"
       >
         <Play size={9} className="fill-current" />
         gol
@@ -233,7 +234,7 @@ function TimelineRow({ ev, homeName, awayName, clip }: { ev: TimelineEvent; home
         rel="noopener noreferrer"
         title="Procurar o replay deste gol no YouTube"
         onClick={(e) => e.stopPropagation()}
-        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-red-50 px-1 py-0.5 text-[9px] font-bold text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
+        className="inline-flex shrink-0 items-center gap-0.5 rounded bg-red-50 px-1 py-0.5 text-xs font-bold text-red-600 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400 dark:hover:bg-red-900/50"
       >
         <Play size={9} className="fill-current" />
         replay
@@ -242,7 +243,7 @@ function TimelineRow({ ev, homeName, awayName, clip }: { ev: TimelineEvent; home
   );
 
   const body = (
-    <span className="inline-flex min-w-0 items-center gap-1 text-[11px] text-gray-700 dark:text-gray-200">
+    <span className="inline-flex min-w-0 items-center gap-1 text-xs text-gray-700 dark:text-gray-200">
       <span>{KIND_ICON[ev.kind]}</span>
       <span className="font-semibold tabular-nums text-gray-500 dark:text-gray-400">{ev.clock}</span>
       <span className="truncate">{ev.player ?? ev.text}{tag}</span>
@@ -266,7 +267,7 @@ function TimelineRow({ ev, homeName, awayName, clip }: { ev: TimelineEvent; home
             onError={() => { setOpen(false); setFailed(true); }}
             className="w-full rounded bg-black"
           />
-          <p className="text-[10px] leading-snug text-gray-500 dark:text-gray-400">{clip.headline}</p>
+          <p className="text-xs leading-snug text-gray-500 dark:text-gray-400">{clip.headline}</p>
         </div>
       )}
     </div>
@@ -296,7 +297,7 @@ function assignGoalClips(events: TimelineEvent[], videos: VideoItem[]): (VideoIt
 
 function Timeline({ events, loading, homeName, awayName, videos }: { events: TimelineEvent[]; loading: boolean; homeName: string; awayName: string; videos: VideoItem[] }) {
   if (loading && events.length === 0) {
-    return <p className="text-center text-[11px] text-gray-400 dark:text-gray-500">Carregando lances…</p>;
+    return <p className="text-center text-xs text-gray-500 dark:text-gray-400">Carregando lances…</p>;
   }
   if (events.length === 0) return null;
   const clips = assignGoalClips(events, videos);
@@ -313,10 +314,10 @@ function Timeline({ events, loading, homeName, awayName, videos }: { events: Tim
 
 function PlayerRow({ jersey, name, position, marker }: { jersey: string; name: string; position: string | null; marker: 'in' | 'out' | null }) {
   return (
-    <li className="flex items-center gap-1 text-[10px] text-gray-700 dark:text-gray-200">
-      <span className="w-4 shrink-0 text-right font-bold tabular-nums text-gray-400 dark:text-gray-500">{jersey}</span>
+    <li className="flex items-center gap-1 text-xs text-gray-700 dark:text-gray-200">
+      <span className="w-4 shrink-0 text-right font-bold tabular-nums text-gray-500 dark:text-gray-400">{jersey}</span>
       <span className="truncate" title={name}>{name}</span>
-      {position && <span className="ml-auto shrink-0 text-[8px] font-semibold uppercase text-gray-400 dark:text-gray-500">{position}</span>}
+      {position && <span className="ml-auto shrink-0 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">{position}</span>}
       {marker === 'out' && <ArrowDown size={9} className="shrink-0 text-red-500" />}
       {marker === 'in' && <ArrowUp size={9} className="shrink-0 text-green-500" />}
     </li>
@@ -327,17 +328,17 @@ function LineupColumn({ name, lineup }: { name: string; lineup: TeamLineup | nul
   if (!lineup || lineup.starters.length === 0) {
     return (
       <div className="min-w-0">
-        <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{name}</p>
-        <p className="text-[9px] text-gray-400 dark:text-gray-500">Escalação indisponível</p>
+        <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{name}</p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">Escalação indisponível</p>
       </div>
     );
   }
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-1">
-        <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{name}</p>
+        <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{name}</p>
         {lineup.formation && (
-          <span className="shrink-0 rounded bg-gray-200 px-1 text-[8px] font-bold tabular-nums text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+          <span className="shrink-0 rounded bg-gray-200 px-1 text-xs font-bold tabular-nums text-gray-600 dark:bg-gray-700 dark:text-gray-300">
             {lineup.formation}
           </span>
         )}
@@ -349,7 +350,7 @@ function LineupColumn({ name, lineup }: { name: string; lineup: TeamLineup | nul
       </ul>
       {lineup.bench.some((p) => p.subbedIn) && (
         <>
-          <p className="mt-1.5 mb-0.5 text-[8px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Entraram</p>
+          <p className="mt-1.5 mb-0.5 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Entraram</p>
           <ul className="space-y-0.5">
             {lineup.bench.filter((p) => p.subbedIn).map((p, i) => (
               <PlayerRow key={i} jersey={p.jersey} name={p.name} position={p.position} marker="in" />
@@ -378,7 +379,7 @@ function Commentary({ items }: { items: CommentaryItem[] }) {
   return (
     <ul className="space-y-2">
       {items.map((c, i) => (
-        <li key={i} className="flex items-baseline gap-2.5 text-[11px] leading-snug text-gray-600 dark:text-gray-300">
+        <li key={i} className="flex items-baseline gap-2.5 text-xs leading-snug text-gray-600 dark:text-gray-300">
           {c.clock && <span className="shrink-0 min-w-[3rem] text-right font-bold tabular-nums text-red-500">{c.clock}</span>}
           <span className="min-w-0 flex-1">{c.text}</span>
         </li>
@@ -395,11 +396,11 @@ function resultColor(r: PastGame['result']): string {
 
 function PastGameRow({ g }: { g: PastGame }) {
   return (
-    <div className="flex items-center gap-1.5 text-[10px] text-gray-600 dark:text-gray-300">
-      <span className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-[8px] font-bold text-white ${resultColor(g.result)}`}>
+    <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300">
+      <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${resultColor(g.result)}`}>
         {g.result ?? '–'}
       </span>
-      <span className="text-gray-400 dark:text-gray-500">{g.atVs}</span>
+      <span className="text-gray-500 dark:text-gray-400">{g.atVs}</span>
       {g.opponentLogo && <img src={g.opponentLogo} alt="" className="h-3 w-3 shrink-0 object-contain" loading="lazy" />}
       <span className="truncate" title={g.opponent}>{g.opponent}</span>
       <span className="ml-auto shrink-0 font-semibold tabular-nums">{g.score}</span>
@@ -412,11 +413,11 @@ function LastFive({ home, away, homeName, awayName }: { home: PastGame[]; away: 
   return (
     <div className="grid grid-cols-2 gap-3">
       <div className="min-w-0 space-y-1">
-        <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{homeName}</p>
+        <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{homeName}</p>
         {home.map((g, i) => <PastGameRow key={i} g={g} />)}
       </div>
       <div className="min-w-0 space-y-1">
-        <p className="truncate text-[10px] font-bold text-gray-700 dark:text-gray-200">{awayName}</p>
+        <p className="truncate text-xs font-bold text-gray-700 dark:text-gray-200">{awayName}</p>
         {away.map((g, i) => <PastGameRow key={i} g={g} />)}
       </div>
     </div>
@@ -457,7 +458,7 @@ function VideoRow({ v }: { v: VideoItem }) {
           playsInline
           className="w-full rounded bg-black"
         />
-        <p className="text-[11px] leading-snug text-gray-600 dark:text-gray-300">{v.headline}</p>
+        <p className="text-xs leading-snug text-gray-600 dark:text-gray-300">{v.headline}</p>
       </div>
     );
   }
@@ -467,7 +468,7 @@ function VideoRow({ v }: { v: VideoItem }) {
       {v.thumbnail ? (
         <img src={v.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />
       ) : (
-        <PlayCircle size={16} className="text-gray-400" />
+        <PlayCircle size={16} className="text-gray-500 dark:text-gray-400" />
       )}
       {v.mp4 && (
         <span className="absolute inset-0 flex items-center justify-center bg-black/25">
@@ -475,14 +476,14 @@ function VideoRow({ v }: { v: VideoItem }) {
         </span>
       )}
       {dur && (
-        <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[8px] font-bold tabular-nums text-white">
+        <span className="absolute bottom-0 right-0 rounded-tl bg-black/70 px-1 text-[10px] font-bold tabular-nums text-white">
           {dur}
         </span>
       )}
     </span>
   );
   const label = (
-    <span className="min-w-0 text-[11px] leading-snug text-gray-700 group-hover:text-blue-600 dark:text-gray-200 dark:group-hover:text-blue-400">
+    <span className="min-w-0 text-xs leading-snug text-gray-700 group-hover:text-blue-600 dark:text-gray-200 dark:group-hover:text-blue-400">
       {v.headline}
     </span>
   );
@@ -525,8 +526,8 @@ function News({ items }: { items: NewsItem[] }) {
     <ul className="space-y-1">
       {items.map((n, i) => (
         <li key={i}>
-          <a href={n.href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1.5 text-[11px] leading-snug text-gray-700 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400">
-            <Newspaper size={11} className="mt-0.5 shrink-0 text-gray-400" />
+          <a href={n.href} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1.5 text-xs leading-snug text-gray-700 hover:text-blue-600 dark:text-gray-200 dark:hover:text-blue-400">
+            <Newspaper size={11} className="mt-0.5 shrink-0 text-gray-500 dark:text-gray-400" />
             <span className="min-w-0">{n.headline}</span>
           </a>
         </li>
@@ -556,10 +557,10 @@ function formatKickoff(date: string, time: string | null): string | null {
 function InfoRow({ icon, title, sub }: { icon: ReactNode; title: string; sub?: string | null }) {
   return (
     <div className="flex items-start gap-2">
-      <span className="mt-0.5 shrink-0 text-gray-400 dark:text-gray-500">{icon}</span>
+      <span className="mt-0.5 shrink-0 text-gray-500 dark:text-gray-400">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-gray-800 dark:text-gray-100">{title}</p>
-        {sub && <p className="truncate text-[10px] text-gray-500 dark:text-gray-400">{sub}</p>}
+        <p className="text-xs font-semibold text-gray-800 dark:text-gray-100">{title}</p>
+        {sub && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
       </div>
     </div>
   );
@@ -590,9 +591,9 @@ function GroupStandingsTable({ standings }: { standings: GroupStandings }) {
   const td = 'px-0.5 text-center tabular-nums';
   return (
     <div className="space-y-1.5">
-      <table className="w-full text-[10px]">
+      <table className="w-full text-xs">
         <thead>
-          <tr className="text-gray-400 dark:text-gray-500">
+          <tr className="text-gray-500 dark:text-gray-400">
             <th className="py-0.5 text-left font-semibold">TIME</th>
             <th className={th}>J</th>
             <th className={th}>V</th>
@@ -612,7 +613,7 @@ function GroupStandingsTable({ standings }: { standings: GroupStandings }) {
             >
               <td className="py-1 pr-1">
                 <span className="flex items-center gap-1">
-                  {r.flag && <span className="shrink-0">{r.flag}</span>}
+                  {r.flag && <TeamFlag emoji={r.flag} className="shrink-0" />}
                   <span className="truncate" title={r.name}>{r.name}</span>
                 </span>
               </td>
@@ -631,7 +632,7 @@ function GroupStandingsTable({ standings }: { standings: GroupStandings }) {
           href={standings.fullViewLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="block text-center text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+          className="block text-center text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
         >
           Tabela Completa
         </a>
@@ -645,7 +646,7 @@ function GroupStandingsTable({ standings }: { standings: GroupStandings }) {
 function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">{label}</span>
+      <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</span>
       <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
     </div>
   );
@@ -680,7 +681,7 @@ export function MatchDetailsPanel({ live, homeName, awayName, info }: { live: Li
       {hasForm && (
         <div className="flex items-center justify-between">
           <FormDots form={live.homeForm} />
-          <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Forma</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Forma</span>
           <FormDots form={live.awayForm} />
         </div>
       )}
@@ -824,7 +825,7 @@ export function MatchDetailsPanel({ live, homeName, awayName, info }: { live: Li
       {/* Emissoras + link */}
       <div className="space-y-1 pt-1">
         {live.broadcasts.length > 0 && (
-          <p className="flex items-center gap-1.5 text-[10px] text-gray-500 dark:text-gray-400">
+          <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             <Tv size={10} className="shrink-0" />
             <span className="truncate">{live.broadcasts.join(' · ')}</span>
           </p>
@@ -834,7 +835,7 @@ export function MatchDetailsPanel({ live, homeName, awayName, info }: { live: Li
             href={espnUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
           >
             <ExternalLink size={10} />
             Ver no ESPN

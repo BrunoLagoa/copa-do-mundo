@@ -5,6 +5,7 @@ import { loadMyTeam, saveMyTeam, formationPositions } from '../utils/myTeamStora
 import { playerAvatarUrl, positionGradient } from '../utils/playerStats';
 import type { PlayerResult } from '../utils/playerSearch';
 import type { Formation, Player } from '../types';
+import { Flag } from './Flag';
 
 const ALL_TEAMS = Object.values(TEAMS_BY_SLUG).sort((a, b) =>
   a.team.name.localeCompare(b.team.name, 'pt-BR'),
@@ -56,10 +57,10 @@ function SlotModal({ slotIndex, expectedPosition, current, onSelect, onClose }: 
       >
         <div className="flex items-center justify-between mb-4">
           <div>
-            <p className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider">Posição #{slotIndex + 1}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Posição #{slotIndex + 1}</p>
             <h2 className="text-base font-bold text-gray-900 dark:text-gray-100">{positionLabel[expectedPosition]}</h2>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition text-xl leading-none">&times;</button>
+          <button onClick={onClose} className="text-gray-500 dark:text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition text-xl leading-none">&times;</button>
         </div>
 
         <div className="space-y-3">
@@ -127,11 +128,11 @@ function PitchSlot({ position, player, onClick }: PitchSlotProps) {
           <div className="w-full h-full flex items-center justify-center text-white/70 text-xl font-light">+</div>
         )}
       </div>
-      <span className="text-[10px] font-semibold leading-tight text-white drop-shadow text-center max-w-[64px] truncate">
+      <span className="text-xs font-semibold leading-tight text-white drop-shadow text-center max-w-[64px] truncate">
         {player ? player.player.name.split(' ').slice(-1)[0] : position.slice(0, 3)}
       </span>
       {player && (
-        <span className="text-[9px] leading-none text-white/80 drop-shadow">{player.teamFlag}</span>
+        <Flag emoji={player.teamFlag} className="text-[9px] text-white/80 drop-shadow" />
       )}
     </button>
   );
@@ -174,7 +175,7 @@ export function MyTeamView() {
       <div className="flex items-start justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Minha Seleção</h1>
-          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             {filledCount}/11 jogadores escolhidos
           </p>
         </div>
