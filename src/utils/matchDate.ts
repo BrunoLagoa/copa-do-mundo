@@ -246,6 +246,7 @@ export function buildMatchList(): MatchEntry[] {
       time: f.time,
       fullDate: f.date,
       phase: f.phase,
+      group: f.group,
       country: TOURNAMENT.host.name,
       isPlaceholder,
       homeScore: f.homeScore,

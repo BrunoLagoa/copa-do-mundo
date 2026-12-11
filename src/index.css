@@ -113,6 +113,13 @@
 	.goal-bell-ring {
 		animation: none;
 	}
+	/* Animações do Tailwind (bolinha "ao vivo", carregando): paradas, sem sumir. */
+	.animate-ping,
+	.animate-pulse,
+	.animate-spin,
+	.animate-bounce {
+		animation: none;
+	}
 }
 
 /* ── Chaveamento linear auto-alinhado (Eliminatórias / Simulador) ─────────────

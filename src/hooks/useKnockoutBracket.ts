@@ -18,6 +18,7 @@
  */
 
 import { useMemo } from 'react';
+import { brtDateOf } from '../data/tournament';
 import type { BracketTeam } from '../types';
 import { buildLiveScore, type LiveScore } from './useLiveScores';
 import { useScoreboard } from './useScoreboard';
@@ -29,11 +30,6 @@ import { getTeamDetail } from '../data/teams';
 /** "São Paulo" / "Sao Paulo" → "sao paulo" (a ESPN escreve sem acento). */
 function normCity(city: string): string {
   return city.split(',')[0].normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
-}
-
-/** ISO UTC da ESPN → data no fuso BRT (UTC-3), ex. "2027-07-10". */
-function brtDate(iso: string): string {
-  return new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
 }
 
 interface SlotIndex {
@@ -112,7 +108,7 @@ function parseEspn(json: any, slotIndex: SlotIndex): Record<string, KnockoutMatc
     // Fase de grupos não casa com nenhum slot e é descartada aqui.
     const slotId =
       (e?.id != null ? slotIndex.byEspnId.get(String(e.id)) : undefined) ??
-      slotIndex.byDateCity.get(`${brtDate(e?.date ?? '')}|${normCity(comp?.venue?.address?.city ?? '')}`);
+      slotIndex.byDateCity.get(`${brtDateOf(e?.date ?? '')}|${normCity(comp?.venue?.address?.city ?? '')}`);
     if (!slotId) continue;
 
     const home = cs.find((c) => c?.homeAway === 'home') ?? cs[0];

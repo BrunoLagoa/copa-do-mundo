@@ -38,6 +38,12 @@ export function todayBRT(): string {
   return new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 }
 
+/** Instante UTC (ISO da ESPN) → dia no fuso BRT, ex. "2027-06-24". Data inválida → "". */
+export function brtDateOf(utcISO: string): string {
+  const t = new Date(utcISO).getTime();
+  return Number.isNaN(t) ? '' : new Date(t - 3 * 3600_000).toISOString().slice(0, 10);
+}
+
 /**
  * Elenco da ESPN só é confiável a partir do início do torneio: antes disso ela
  * devolve listas antigas (ex.: a da Copa 2023) rotuladas como temporada 2027,

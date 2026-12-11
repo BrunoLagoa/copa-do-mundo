@@ -94,8 +94,10 @@ function ScoreCenter({ r }: { r: ResolvedFixture }) {
   }
   return (
     <div className="text-center">
-      <p className="text-4xl font-black tabular-nums sm:text-5xl">
-        {r.home} <span className="text-white/60">×</span> {r.away}
+      <p className="text-4xl font-black tabular-nums sm:text-5xl" aria-live={r.state === 'in' ? 'polite' : undefined} aria-atomic="true">
+        <span className="sr-only">{`${r.fixture.homeTeam} `}</span>
+        {r.home} <span className="text-white/60" aria-hidden>×</span>
+        <span className="sr-only">{`, ${r.fixture.awayTeam}`}</span> {r.away}
       </p>
       {r.state === 'in' ? (
         <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold">

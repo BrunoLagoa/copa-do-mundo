@@ -148,14 +148,28 @@ describe('oitavas a partir dos grupos', () => {
     expect(rounds[0].matches[0].teamA?.isPlaceholder).toBe(true);
   });
 
-  it('propaga o palpite até a campeã', () => {
+  it('propaga o palpite até a campeã, só com as duas seleções de cada jogo definidas', () => {
     const orders = Object.fromEntries(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((g) => [g, [0, 1, 2, 3]]));
     const sim: SimState = { ...EMPTY_SIM, orders };
     const base = seedKnockout(ROUNDS, allTables(sim));
     const brasil = teamAt('A', 0).name;
-    const picks = { 'ro16-1': brasil, 'qf-1': brasil, 'sf-1': brasil, 'final-1': brasil };
-    const r = resolveBracket(base, {}, picks);
-    expect(r.winners['final-1']?.name).toBe(brasil);
+    const picks: Record<string, string> = { 'ro16-1': brasil, 'qf-1': brasil, 'sf-1': brasil, 'final-1': brasil };
+
+    // Sem o outro lado do chaveamento, as quartas não têm adversária: o palpite
+    // fica guardado, mas só as oitavas valem. Nada de campeã sem final.
+    const partial = resolveBracket(base, {}, picks);
+    expect(partial.winners['ro16-1']?.name).toBe(brasil);
+    expect(partial.winners['qf-1']).toBeUndefined();
+    expect(partial.winners['final-1']).toBeUndefined();
+
+    // Completando os outros jogos, os palpites guardados passam a valer.
+    for (let i = 0; i < 4; i++) {
+      const r = resolveBracket(base, {}, picks);
+      for (const m of Object.values(r.matchIndex)) {
+        if (!picks[m.id] && m.teamA && m.teamB) picks[m.id] = m.teamA.name;
+      }
+    }
+    expect(resolveBracket(base, {}, picks).winners['final-1']?.name).toBe(brasil);
   });
 });
 

@@ -82,7 +82,7 @@ Como cada hook casa os dados:
 
 ### Fuso horário
 
-Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT()` e os helpers de `utils/matchDate.ts`. Jogo sem horário conta como futuro até o fim do seu dia. Não compare com `new Date()` ingênuo.
+Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT()`, `brtDateOf()` (instante UTC da ESPN → dia em BRT, ambos em `data/tournament.ts`) e os helpers de `utils/matchDate.ts`. Jogo sem horário conta como futuro até o fim do seu dia. Não compare com `new Date()` ingênuo.
 
 ### Roteamento e deploy
 
@@ -114,6 +114,14 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 - Push em `main` dispara `.github/workflows/deploy.yml`, que roda `npm ci`, `npm run lint`, `npm test` e `npm run build` (Node 24) e publica `dist/` no Pages. Lint ou teste falhando bloqueia o deploy.
 - `public/sw.js` (PWA) só é registrado em produção. É network-first para assets do mesmo origin e nunca cacheia a ESPN. Só guarda resposta `ok`, e a navegação sem rede cai na página inicial em cache (`SHELL`). Troque o nome de `CACHE` (hoje `copa2027f-shell-v2`) quando o shell mudar de torneio ou quando corrigir o próprio SW.
 
+### Componentes grandes, divididos
+
+- Página da seleção: `TeamPage` (composição), `TeamSquad` (elenco e modal de jogadora), `TeamMatches` (linhas e destaques de jogo) e `utils/squad.ts` (modelo do elenco, lógica pura).
+- Painel do jogo: `MatchDetailsPanel` (estatísticas, ficha, classificação), `MatchTimeline` (lances), `MatchExtras` (escalações, narração, últimos jogos, vídeos, notícias) e `utils/matchEvents.ts`.
+- `/jogos`: `GamesView` (seções e filtros) e `GameCard` (card do jogo, sem a data, que fica no título do dia).
+- `PastGameRow` é a linha única de jogo anterior (V/E/D, casa/fora), usada no painel e na análise do confronto.
+- Arquivos `.tsx` exportam só componentes (regra `react-refresh/only-export-components`). Constantes e funções compartilhadas vão para `utils/` ou `data/`.
+
 ### Estado do cliente
 
 - Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`), a preferência de alertas (`useGoalAlerts`) e a seleção favorita (`useFavoriteTeam`, chave `…:favorite:v1`).
@@ -126,6 +134,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 - **Simulador (`/bracket`, `BracketView`):** tem duas etapas.
   - **Grupos (`GroupSimCard`):** placar dos 48 jogos ou a ordem direta do grupo. Os resultados reais encerrados entram travados.
   - **Mata-mata:** as oitavas saem dos grupos (`seedKnockout`). As seleções reais da ESPN prevalecem, e os palpites são por nome do time.
+  - Só dá para escolher quem avança com as duas seleções do jogo definidas (`pickWinner` e `MatchCard`). Um palpite guardado sem adversária fica dormente e passa a valer quando ela aparecer. Assim não existe campeã sem final.
 - **Lógica pura do simulador (`utils/simulator.ts`):**
   - Desempate pelos critérios da Copa Feminina 2023, porque o regulamento de 2027 ainda não saiu: pontos, saldo, gols e, entre as empatadas, pontos, saldo e gols.
   - O empate que sobra (fair play e sorteio, no torneio) a pessoa resolve (`ties`). Se o regulamento de 2027 mudar a ordem, ajuste `rankGroup` e os testes.
@@ -143,7 +152,10 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - O piso é `text-xs` (12 px). Exceções de 10 px só para glifos em bolinhas, eixo de gráfico, unidade da contagem regressiva e selo de vídeo.
 - **Dados alinhados:** lista com campos que se repetem linha a linha (fase, dia, data, cidade, placar) vai em colunas reais. Use `<table>`, grid com colunas fixas ou `subgrid`, com `tabular-nums`. Não use texto corrido com "·", que desalinha quando as larguras variam. Confira em 1440 px e 390 px.
 - **Datas na interface:** use `utils/dates.ts` (`dayMonth` "10/7", `weekdayShort` "sáb", `weekdayDayMonth` "sáb, 10/7", `dayMonthName` "24 jun", `dayMonthLong`, `fullDate`, `timeAgo`). Não crie cópias locais.
-- Ícones são do `lucide-react`. Não use emoji como ícone, exceto nas medalhas da artilharia e no marcador de gol da linha do tempo.
+- Ícones são do `lucide-react`. Não use emoji como ícone, exceto nas medalhas da artilharia e na bola dos gols. Cartões e substituições da linha do tempo são desenhados (`EventIcon`, em `MatchTimeline.tsx`), com rótulo para leitor de tela.
+- Selos de fase (`PhaseBadge`, em `GameCard.tsx`) usam só três cores: grupos (verde), mata-mata (azul) e final (dourado).
+- Vaga vazia do mata-mata mostra a origem oficial ("Vencedora do Jogo 49", `slotSourceLabel` em `data/bracket.ts`), não "A definir".
+- O ícone do app é o troféu do Lucide em dourado sobre o verde. Ficam em `public/favicon.svg` e `public/icons/` (192, 512, maskable 512 e apple-touch 180). Os PNG foram gerados do SVG com o Chrome headless; se o desenho mudar, gere de novo.
 - **Bandeiras:**
   - Renderize sempre com `<Flag emoji={...} />` (`components/Flag.tsx`, SVGs do `country-flag-icons`), nunca o emoji cru: o Windows não desenha bandeira emoji.
   - Os dados continuam em emoji. Uma seleção nova precisa entrar no mapa `FLAGS` de `Flag.tsx`.

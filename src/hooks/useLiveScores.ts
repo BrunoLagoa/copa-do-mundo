@@ -20,6 +20,7 @@
 import { useCallback, useMemo } from 'react';
 import { FIXTURES } from '../data/matches';
 import { codeForSlug } from '../data/teamCodes';
+import { brtDateOf } from '../data/tournament';
 import { useScoreboard } from './useScoreboard';
 
 /** Estatísticas de um time num jogo (vindas da ESPN, podem faltar). */
@@ -114,12 +115,6 @@ function buildFixtureIndex(): FixtureIndex {
   return { byEspnId, byPair };
 }
 
-/** Data UTC ISO → data no fuso BRT (UTC-3), ex. "2027-06-24". */
-function brtDate(utcISO: string): string {
-  const t = new Date(utcISO).getTime();
-  return new Date(t - 3 * 3600_000).toISOString().slice(0, 10);
-}
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 /** Lê uma estatística (por nome) do array competitor.statistics da ESPN. */
@@ -207,7 +202,7 @@ function findFixture(e: any, ca: string | undefined, cb: string | undefined, ind
   if (!ca || !cb) return null;
   const candidates = index.byPair.get(pairKey(ca, cb));
   if (!candidates?.length) return null;
-  const day = brtDate(e.date);
+  const day = brtDateOf(e.date);
   return candidates.find((c) => c.date === day) ?? (candidates.length === 1 ? candidates[0] : null);
 }
 
