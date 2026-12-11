@@ -70,7 +70,7 @@ function venueMeta(v: Venue): RouteMeta {
   const phases = v.phases.map((p) => PHASE_SHORT[p].toLowerCase()).join(', ');
   return {
     title: `${v.stadium}, ${v.city} · ${SITE}`,
-    description: `${v.stadium}, em ${v.city}: ${v.fixtures.length} jogos da ${SITE} (${phases}), de ${dayMonthLong(v.firstDate)} a ${dayMonthLong(v.lastDate)}.`,
+    description: `${v.stadium} (${v.city}): ${v.fixtures.length} jogos da ${SITE} (${phases}), de ${dayMonthLong(v.firstDate)} a ${dayMonthLong(v.lastDate)}.`,
   };
 }
 
