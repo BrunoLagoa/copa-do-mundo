@@ -60,6 +60,10 @@ export const STATIC_ROUTE_META: Record<string, RouteMeta> = {
     title: `Sedes e estádios · ${SITE}`,
     description: `As ${VENUES.length} cidades e estádios da ${SITE}, com os jogos, as fases e as datas de cada sede.`,
   },
+  '/chances': {
+    title: `Chances de cada seleção · ${SITE}`,
+    description: `Estimativa por simulação da chance de cada seleção passar do grupo, chegar à final e ser campeã da ${SITE}, pelo ranking FIFA e pelos resultados.`,
+  },
   '/historia': {
     title: `História das Copas femininas · ${SITE}`,
     description: 'Todas as campeãs e finais da Copa do Mundo Feminina desde 1991, as artilheiras e a campanha do Brasil em cada edição.',

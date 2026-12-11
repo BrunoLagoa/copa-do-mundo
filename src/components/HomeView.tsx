@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronRight, History, MapPin, Star, Trophy } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, History, MapPin, Percent, Star, Trophy } from 'lucide-react';
 import type { Fixture, GroupId, MatchPhase } from '../types';
 import { FIXTURES } from '../data/matches';
 import { GROUPS, DEFINED_TEAMS } from '../data/groups';
@@ -442,6 +442,7 @@ function ExploreCard() {
   const items = [
     { to: '/sedes', icon: MapPin, title: `As ${VENUES.length} sedes`, text: 'Cidades, estádios e os jogos de cada uma' },
     { to: '/historia', icon: History, title: 'História da Copa', text: 'Campeãs, finais, artilheiras e o Brasil desde 1991' },
+    { to: '/chances', icon: Percent, title: 'Chances de cada seleção', text: 'Estimativa por simulação, do grupo ao título' },
   ];
   return (
     <section aria-labelledby="conheca">

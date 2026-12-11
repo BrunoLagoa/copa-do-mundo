@@ -29,6 +29,7 @@ import PlayerModal from './PlayerModal';
 import { MatchupComparison } from './MatchupComparison';
 import { CalendarSubscribe } from './CalendarSubscribe';
 import { PathToFinal } from './PathToFinal';
+import { TeamChances } from './TeamChances';
 import { Flag } from './Flag';
 import { AvgCard, EspnPlayerModal, MiniStat, SquadCard, Stat } from './TeamSquad';
 import { LiveMatchCallout, NextMatchCallout, TeamMatchRow } from './TeamMatches';
@@ -492,6 +493,8 @@ export function TeamPage() {
           </div>
         )}
       </section>
+
+      <TeamChances name={team.team.name} />
 
       {/* ── CAMINHO ATÉ A FINAL (até o fim da fase de grupos) ── */}
       {koMatches.length === 0 && today <= GROUP_STAGE_END && (

@@ -10,6 +10,29 @@ import { toSlug } from '../utils/slug';
  * `matches.ts`, e o código em `teamCodes.ts`/`espnTeams.ts`, quando sair.
  */
 
+/**
+ * Candidatas de cada vaga da repescagem intercontinental (jogo único, em
+ * fevereiro de 2027): Áustria × El Salvador (Grupo A), Venezuela × África do
+ * Sul (Grupo D) e Haiti × Gana (Grupo E). Fonte: PLAYOFF_SOURCE.
+ */
+export const PLAYOFF_CANDIDATES: Record<string, { name: string; flag: string }[]> = {
+  'Repescagem 1': [
+    { name: 'Áustria', flag: '🇦🇹' },
+    { name: 'El Salvador', flag: '🇸🇻' },
+  ],
+  'Repescagem 2': [
+    { name: 'Venezuela', flag: '🇻🇪' },
+    { name: 'África do Sul', flag: '🇿🇦' },
+  ],
+  'Repescagem 3': [
+    { name: 'Haiti', flag: '🇭🇹' },
+    { name: 'Gana', flag: '🇬🇭' },
+  ],
+};
+
+export const PLAYOFF_SOURCE =
+  'https://en.wikipedia.org/wiki/2027_FIFA_Women%27s_World_Cup_qualification_(inter-confederation_play-offs)';
+
 const playoff = (n: 1 | 2 | 3) => ({
   name: `Repescagem ${n}`,
   flag: '🏳️',

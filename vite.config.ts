@@ -142,6 +142,8 @@ function agendaFiles(): Plugin {
 export default defineConfig({
   base: BASE,
   plugins: [react(), seoPages(), agendaFiles()],
+  // Worker das chances (`new Worker(..., { type: 'module' })`): saída ES, coerente com o tipo.
+  worker: { format: 'es' },
   test: {
     // Só lógica pura (simulador, desempate, link): sem DOM.
     include: ['src/**/*.test.ts'],

@@ -7,6 +7,9 @@ import { Header } from './components/Header';
 import { BottomNav, TabNav } from './components/TabNav';
 import { GoalAlertsWatcher } from './components/GoalAlertsWatcher';
 import { routeMeta } from './data/routeMeta';
+import { LiveBar } from './components/LiveBar';
+import { useLiveMatches } from './hooks/useLiveMatches';
+import { liveTitlePrefix } from './utils/liveTitle';
 
 // Rotas carregadas sob demanda (code-splitting) → bundle inicial menor.
 const HomeView = lazy(() => import('./components/HomeView').then((m) => ({ default: m.HomeView })));
@@ -23,6 +26,7 @@ const MyTeamView = lazy(() => import('./components/MyTeamView').then((m) => ({ d
 const MatchPage = lazy(() => import('./components/MatchPage').then((m) => ({ default: m.MatchPage })));
 const VenuesView = lazy(() => import('./components/VenuesView').then((m) => ({ default: m.VenuesView })));
 const VenuePage = lazy(() => import('./components/VenuesView').then((m) => ({ default: m.VenuePage })));
+const ChancesView = lazy(() => import('./components/ChancesView').then((m) => ({ default: m.ChancesView })));
 const HistoryView = lazy(() => import('./components/HistoryView').then((m) => ({ default: m.HistoryView })));
 const NewsView = lazy(() => import('./components/NewsView').then((m) => ({ default: m.NewsView })));
 
@@ -75,12 +79,13 @@ function SearchBar({ query, onChange }: { query: string; onChange: (v: string) =
 }
 
 /** Título e descrição da aba acompanham a rota (as páginas do build já vêm com eles). */
-function useRouteMeta(pathname: string) {
+/** Título e descrição da rota; com jogo ao vivo, o placar vai na frente do título. */
+function useRouteMeta(pathname: string, livePrefix: string) {
   useEffect(() => {
     const meta = routeMeta(pathname);
-    document.title = meta.title;
+    document.title = livePrefix + meta.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
-  }, [pathname]);
+  }, [pathname, livePrefix]);
 }
 
 function SiteFooter() {
@@ -96,7 +101,8 @@ function SiteFooter() {
 function AppRoutes() {
   const [query, setQuery] = useState('');
   const location = useLocation();
-  useRouteMeta(location.pathname);
+  const live = useLiveMatches();
+  useRouteMeta(location.pathname, liveTitlePrefix(live[0]));
   const isGroups = location.pathname === '/grupos';
   const isBracket = location.pathname === '/bracket' || location.pathname === '/knockout';
 
@@ -124,6 +130,7 @@ function AppRoutes() {
             <Route path="/sedes" element={<VenuesView />} />
             <Route path="/sedes/:slug" element={<VenuePage />} />
             <Route path="/historia" element={<HistoryView />} />
+            <Route path="/chances" element={<ChancesView />} />
             <Route path="/noticias" element={<NewsView />} />
             <Route path="/busca" element={HAS_SQUADS ? <PlayerSearchView /> : <SquadsPending />} />
             <Route path="/destaques" element={<RankingsView />} />
@@ -140,7 +147,7 @@ function AppRoutes() {
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-50 pb-[calc(3.5rem+env(safe-area-inset-bottom))] dark:bg-gray-900 md:pb-0">
+    <div className="min-h-screen bg-gray-50 pb-[calc(3.5rem+env(safe-area-inset-bottom)+var(--live-bar,0px))] dark:bg-gray-900 md:pb-0">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-green-800 focus:shadow-lg"
@@ -150,6 +157,7 @@ function App() {
       <GoalAlertsWatcher />
       <Header />
       <TabNav />
+      <LiveBar />
       <AppRoutes />
       <SiteFooter />
       <BottomNav />

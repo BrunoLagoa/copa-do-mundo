@@ -21,7 +21,7 @@ npm run preview    # serve o build de dist/
 ```
 
 - Use **npm** (o CI roda `npm ci` com Node 24); o `pnpm-lock.yaml` existe e é mantido em dia (`pnpm install --lockfile-only`), mas não é o lockfile usado no deploy.
-- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento, o link compartilhável, as datas, as rotas/dados estruturados das páginas de jogo, as sedes e a coerência do histórico. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
+- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento, o link compartilhável, as datas, as rotas/dados estruturados das páginas de jogo, as sedes, a coerência do histórico e as chances por simulação. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
 - `tsconfig.app.json` liga `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` (importe tipos com `import type`) e `erasableSyntaxOnly` (sem `enum`, `namespace` nem parameter properties).
 - O ESLint aplica `react-hooks/purity`: nada de `Date.now()` direto no render. Use helpers como `todayBRT()`.
 - Os scripts em `scripts/*.mjs` (`npm run fetch-avatars`, `node scripts/fetch-espn-avatars.mjs`) **geram** `src/data/playerPhotos.ts` e `src/data/playerPhotosEspn.ts`. Hoje os dois estão vazios, à espera das convocações. Não edite à mão.
@@ -65,6 +65,7 @@ Ali também ficam os helpers `todayBRT()`, `isTournamentLive()` (liga o polling)
    - Em caso de falha, o hook expõe `available: false` e a UI volta aos dados locais.
    - O filtro por intervalo `AAAAMMDD-AAAAMMDD` responde 400; use `?dates=2027`.
    - Alertas de gol: o `GoalAlertsWatcher`, montado uma vez em `App.tsx`, observa grupos **e** mata-mata em qualquer rota. A preferência fica em `useGoalAlertsPref` (`hooks/useGoalAlerts.ts`).
+   - Barra ao vivo (`LiveBar`, montada em `App.tsx`): com jogo em andamento, placar e minuto em qualquer tela, a favorita primeiro. No celular fica fixa sobre a barra inferior (reserva o espaço com a variável CSS `--live-bar`); no computador, logo abaixo das abas. Some na página do próprio jogo. O placar do primeiro jogo ao vivo também vai na frente do título da aba (`liveTitlePrefix`, em `utils/liveTitle.ts`). Os jogos vêm de `useLiveMatches`, que só deriva de `useResolvedFixtures`.
 
 ### Casamento ESPN ↔ dados locais
 
@@ -102,7 +103,12 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - Só compõe stores que já existem. O estado de qualquer jogo, de grupos ou de mata-mata, vem de `useResolvedFixtures`.
 - **Sedes (`/sedes`, `/sedes/:slug`, `VenuesView`):** as 8 cidades, derivadas só de `FIXTURES` por `utils/venues.ts` (`VENUES`, `venueBySlug`, `venuePath`, `venueSlugOf`, `groupTeamsAt`). O slug é `toSlug(cidade)`. Capacidade e outros fatos de estádio só entram com fonte oficial citada. A ficha da página do jogo liga o estádio à sede.
 - **História (`/historia`, `HistoryView`):** finais, pódio, Chuteira de Ouro e a campanha do Brasil de 1991 a 2023 ficam em `data/history.ts`, conferidos nas fontes de `HISTORY_SOURCES`. Não acrescente dado sem fonte. Os títulos por seleção são derivados das finais (`titlesByTeam`), e os testes cruzam o pódio com a campanha do Brasil e os totais. Quando a Copa de 2027 terminar, acrescente a edição.
-- O Início tem o card "Conheça a Copa", com atalhos para Sedes e História.
+- **Chances (`/chances`, `ChancesView`):** estimativa por simulação (Monte Carlo, 20 mil Copas) da chance de cada seleção terminar em 1º, passar do grupo e chegar a cada fase. A página da seleção mostra o resumo (`TeamChances`).
+  - O modelo é lógica pura em `utils/chances.ts`: força pelos pontos do ranking FIFA (`data/fifaRanking.ts`), bônus de mando da sede, gols por Poisson, desempate do simulador (`rankGroup`) com sorteio no que sobra, prorrogação e pênaltis no mata-mata. É determinístico (semente fixa).
+  - A repescagem é jogada dentro de cada simulação entre as candidatas de `PLAYOFF_CANDIDATES` (`data/groups.ts`).
+  - Roda num Web Worker (`workers/chances.worker.ts`; `worker.format: 'es'` no `vite.config.ts`), com cache de módulo por entrada em `hooks/useChances.ts`. A entrada são só resultados reais encerrados, então o polling ao vivo não refaz a conta.
+  - A página diz "Estimativa" e explica o método ao lado, com as fontes. Mudar um parâmetro do modelo exige atualizar esse texto.
+- O Início tem o card "Conheça a Copa", com atalhos para Sedes, História e Chances.
 - **Agendas assináveis:** o plugin `agendaFiles` (`vite.config.ts`) gera `agenda/copa.ics` e `agenda/<slug>.ics` (fase de grupos de cada seleção) com `agendaFeeds()` (`utils/calendar.ts`). No `npm run dev`, um middleware serve os mesmos arquivos.
   - `CalendarSubscribe` oferece Google (`calendar/render?cid=webcal://…`, não documentado), `webcal://` (Apple), copiar o link (Outlook e outros) e uma cópia avulsa.
   - Os UIDs são estáveis (`M1@copa2027f`): preencher `time` em `matches.ts` e publicar atualiza a agenda de quem assinou.
@@ -129,7 +135,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 
 ### Estado do cliente
 
-- Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`), a preferência de alertas (`useGoalAlerts`) e a seleção favorita (`useFavoriteTeam`, chave `…:favorite:v1`).
+- Não há Context. Os únicos stores globais são de módulo, com `useSyncExternalStore`: o scoreboard (`useScoreboard`), a preferência de alertas (`useGoalAlerts`), a seleção favorita (`useFavoriteTeam`, chave `…:favorite:v1`) e o cache das chances (`useChances`, só em memória).
 - **Seleção favorita:** sem escolha, `slug` é null e as telas sugerem a seleção da casa (`SUGGESTED_FAVORITE`), sem tratá-la como escolhida.
   - Ela aparece no Início, na aba da favorita, com destaque na tabela do grupo (`GroupCard`) e nos cards de `/jogos`, e no filtro "Só {seleção}".
   - Na página da seleção, o botão "Favoritar" alterna a escolha.
@@ -170,5 +176,6 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 ## Atualizações previstas
 
 - **Horários oficiais:** preencher `time` em `matches.ts`.
-- **Repescagem:** substituir os placeholders em `groups.ts` e `matches.ts`, e incluir a seleção em `teamCodes.ts` e `espnTeams.ts`.
+- **Repescagem:** substituir os placeholders em `groups.ts` e `matches.ts`, e incluir a seleção em `teamCodes.ts` e `espnTeams.ts`. Tirar a vaga de `PLAYOFF_CANDIDATES`; a seleção já tem pontos em `fifaRanking.ts`.
+- **Ranking FIFA:** a FIFA atualiza o ranking feminino em 8/mar/2027 (e de novo antes da Copa). Trocar `FIFA_RANKING_DATE` e os pontos em `data/fifaRanking.ts`, lidos na tabela completa de inside.fifa.com.
 - **Convocações:** criar os elencos em `src/data/teams/` e rodar os scripts de fotos.
