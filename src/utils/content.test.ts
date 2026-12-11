@@ -43,6 +43,7 @@ describe('sedes', () => {
     expect(venueBySlug('nao-existe')).toBeNull();
     expect(prerenderRoutes().filter((r) => r.startsWith('/sedes/'))).toHaveLength(8);
     expect(prerenderRoutes()).toContain('/historia');
+    expect(prerenderRoutes()).toContain('/chances');
   });
 });
 
