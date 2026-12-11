@@ -181,7 +181,7 @@ export function ShotMap({
   }, [scoped]);
   const visible = scoped.filter((s) => on[s.result]);
 
-  const sel = 'rounded-md border-gray-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
+  const sel = 'rounded-md border-gray-200 bg-white px-1.5 py-1 text-xs font-semibold text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200';
   const tally = (side: 'home' | 'away') => {
     const t = scoped.filter((s) => s.side === side);
     return `${t.length} ${t.length === 1 ? 'chute' : 'chutes'} · ${t.filter((s) => s.result === 'goal' || s.result === 'saved').length} no gol`;
@@ -190,13 +190,13 @@ export function ShotMap({
   return (
     <div className="space-y-2">
       {/* mini-resumo por time */}
-      <div className="flex items-center justify-between text-[10px] font-semibold">
+      <div className="flex items-center justify-between text-xs font-semibold">
         <span className="flex items-center gap-1 text-gray-700 dark:text-gray-200">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: home }} />
-          {homeName} <span className="font-normal text-gray-400">{tally('home')}</span>
+          {homeName} <span className="font-normal text-gray-500 dark:text-gray-400">{tally('home')}</span>
         </span>
         <span className="flex items-center gap-1 text-right text-gray-700 dark:text-gray-200">
-          <span className="font-normal text-gray-400">{tally('away')}</span> {awayName}
+          <span className="font-normal text-gray-500 dark:text-gray-400">{tally('away')}</span> {awayName}
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: away }} />
         </span>
       </div>
@@ -224,10 +224,10 @@ export function ShotMap({
             key={r.key}
             type="button"
             onClick={() => setOn((prev) => ({ ...prev, [r.key]: !prev[r.key] }))}
-            className={`rounded-full px-2 py-0.5 text-[10px] font-bold transition-colors ${
+            className={`rounded-full px-2 py-0.5 text-xs font-bold transition-colors ${
               on[r.key]
                 ? 'bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900'
-                : 'bg-gray-100 text-gray-400 line-through dark:bg-gray-700 dark:text-gray-500'
+                : 'bg-gray-100 text-gray-500 line-through dark:bg-gray-700 dark:text-gray-400'
             }`}
           >
             {r.label} {counts[r.key]}
@@ -244,7 +244,7 @@ export function ShotMap({
       </svg>
 
       {visible.length === 0 && (
-        <p className="text-center text-[10px] text-gray-400 dark:text-gray-500">Nenhum chute para este filtro.</p>
+        <p className="text-center text-xs text-gray-500 dark:text-gray-400">Nenhum chute para este filtro.</p>
       )}
     </div>
   );

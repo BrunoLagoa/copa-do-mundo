@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BellRing, CheckCircle, ChevronDown, Clock, MapPin, Pencil, Radio, Trophy, X } from 'lucide-react';
+import { Bell, BellRing, CheckCircle, ChevronDown, Clock, Landmark, MapPin, Radio, Trophy } from 'lucide-react';
 import {
   buildMatchList,
   getFixturesByPhase,
@@ -10,14 +10,14 @@ import {
 } from '../utils/matchDate';
 import { FIXTURES } from '../data/matches';
 import { AddToCalendarButton } from './AddToCalendarButton';
-import { useGroupScores } from '../hooks/useGroupScores';
 import { useLiveScores, type LiveScore } from '../hooks/useLiveScores';
 import { useKnockoutBracket, type KnockoutMatchData } from '../hooks/useKnockoutBracket';
-import { useGoalAlerts, type GoalAlertsState } from '../hooks/useGoalAlerts';
+import { useGoalAlertsPref, type GoalAlertsState } from '../hooks/useGoalAlerts';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
 import { MatchDetailsPanel } from './MatchDetailsPanel';
 import type { MatchPhase } from '../types';
 import { TOURNAMENT } from '../data/tournament';
+import { Flag } from './Flag';
 
 const ALL_MATCHES = buildMatchList();
 
@@ -36,7 +36,7 @@ const KO_PHASES: MatchPhase[] = ['round-of-16', 'quarter', 'semi', 'third', 'fin
 
 function PhaseBadge({ phase }: { phase: MatchPhase }) {
   return (
-    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${PHASE_BADGE[phase].classes}`}>
+    <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded ${PHASE_BADGE[phase].classes}`}>
       {PHASE_BADGE[phase].label}
     </span>
   );
@@ -50,8 +50,8 @@ function TeamCell({ slug, name, flag, side }: { slug: string; name: string; flag
     const isKnown = flag !== '🏳️'; // time confirmado pela ESPN, slug ainda não resolvido
     return (
       <div className={`flex flex-col items-center gap-1 min-w-0 flex-1 ${alignClass}`}>
-        <span className={`text-2xl leading-none ${isKnown ? '' : 'opacity-60'}`}>{flag}</span>
-        <span className={`text-[10px] leading-tight text-center ${isKnown ? 'font-semibold text-gray-800 dark:text-gray-100' : 'text-gray-400 dark:text-gray-500 italic'}`}>
+        <Flag emoji={flag} className={`text-2xl ${isKnown ? '' : 'opacity-60'}`} />
+        <span className={`text-xs leading-tight text-center ${isKnown ? 'font-semibold text-gray-800 dark:text-gray-100' : 'text-gray-500 dark:text-gray-400 italic'}`}>
           {name}
         </span>
       </div>
@@ -62,8 +62,8 @@ function TeamCell({ slug, name, flag, side }: { slug: string; name: string; flag
       to={`/team/${slug}`}
       className={`flex flex-col items-center gap-1 min-w-0 flex-1 group ${alignClass}`}
     >
-      <span className="text-2xl leading-none">{flag}</span>
-      <span className="text-[10px] font-semibold text-gray-800 dark:text-gray-100 text-center truncate w-full group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors leading-tight">
+      <Flag emoji={flag} className="text-2xl" />
+      <span className="text-xs font-semibold text-gray-800 dark:text-gray-100 text-center truncate w-full group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors leading-tight">
         {name}
       </span>
     </Link>
@@ -86,7 +86,7 @@ function todayKickoffPhase(parsedDate: Date): 'upcoming' | 'live' | 'over' {
 
 interface ScoreCenterProps {
   match: MatchEntry;
-  /** Placar efetivo a exibir (localStorage tem prioridade sobre matches.ts) */
+  /** Placar a exibir: fixo de matches.ts ou final do mata-mata (ESPN). */
   displayHome: number | null;
   displayAway: number | null;
   /** Placar ao vivo (proxy). Quando presente, é autoritativo e read-only. */
@@ -96,7 +96,7 @@ interface ScoreCenterProps {
 function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps) {
   const { status, time, date } = match;
 
-  // Placar ao vivo (real) — autoritativo: sobrepõe inputs/placar manual.
+  // Placar ao vivo (real) — autoritativo.
   if (live) {
     const isHalftime = live.statusDetail === 'Intervalo';
     const half = live.period >= 3 ? 'Prorrogação' : live.period === 2 ? '2º tempo' : '1º tempo';
@@ -108,26 +108,26 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
         {/* Placar — vermelho enquanto ao vivo para chamar atenção */}
         <div className="flex items-center gap-1.5">
           <span className={`text-xl font-bold tabular-nums ${liveScoreColor}`}>{live.home}</span>
-          <span className="text-sm text-gray-400 dark:text-gray-600 font-bold">×</span>
+          <span className="text-sm text-gray-500 dark:text-gray-600 font-bold">×</span>
           <span className={`text-xl font-bold tabular-nums ${liveScoreColor}`}>{live.away}</span>
         </div>
 
         {live.isFinished ? (
-          <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">Encerrado</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Encerrado</span>
         ) : (
           <div className="flex flex-col items-center gap-1">
             {/* "AO VIVO" com bolinha pulsando */}
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-red-600 dark:text-red-400 uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-red-600 dark:text-red-400 uppercase tracking-wider">
               <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
               Ao vivo
             </span>
             {/* Tempo de jogo logo ABAIXO — com contexto do período */}
             {isHalftime ? (
-              <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+              <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                 Intervalo
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-900/30 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-900/30 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-300">
                 <Clock size={9} className="shrink-0" />
                 <span>{half}</span>
                 {live.clock && <span className="tabular-nums font-bold">· {live.clock}</span>}
@@ -135,7 +135,7 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
             )}
           </div>
         )}
-        <span className="text-[9px] text-gray-400 dark:text-gray-500 mt-0.5">{date}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{date}</span>
       </div>
     );
   }
@@ -148,14 +148,14 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
         {hasScore ? (
           <div className="flex items-center gap-1.5">
             <span className="text-xl font-bold tabular-nums text-gray-500 dark:text-gray-400">{displayHome}</span>
-            <span className="text-sm text-gray-400 dark:text-gray-600 font-bold">×</span>
+            <span className="text-sm text-gray-500 dark:text-gray-600 font-bold">×</span>
             <span className="text-xl font-bold tabular-nums text-gray-500 dark:text-gray-400">{displayAway}</span>
           </div>
         ) : (
-          <span className="text-base font-bold text-gray-400 dark:text-gray-600">— × —</span>
+          <span className="text-base font-bold text-gray-500 dark:text-gray-600">— × —</span>
         )}
-        <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">Encerrado</span>
-        <span className="text-[9px] text-gray-400 dark:text-gray-500 mt-0.5">{date}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Encerrado</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{date}</span>
       </div>
     );
   }
@@ -174,25 +174,25 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
         {hasScore ? (
           <div className="flex items-center gap-1.5">
             <span className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">{displayHome}</span>
-            <span className="text-sm text-gray-400 dark:text-gray-600 font-bold">×</span>
+            <span className="text-sm text-gray-500 dark:text-gray-600 font-bold">×</span>
             <span className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">{displayAway}</span>
           </div>
         ) : (
           <span className="text-lg font-bold text-gray-300 dark:text-gray-600">— × —</span>
         )}
         {phase === 'over' ? (
-          <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">Encerrado</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Encerrado</span>
         ) : phase === 'live' ? (
-          <span className="inline-flex items-center gap-1 text-[9px] text-red-600 dark:text-red-400 uppercase tracking-wider font-semibold">
+          <span className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 uppercase tracking-wider font-semibold">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
             Em andamento · {time}
           </span>
         ) : (
-          <span className="text-[9px] text-green-600 dark:text-green-400 uppercase tracking-wider font-semibold">
+          <span className="text-xs text-green-600 dark:text-green-400 uppercase tracking-wider font-semibold">
             {time ? `Hoje · ${time} BRT` : 'Hoje · horário a definir'}
           </span>
         )}
-        <span className="text-[9px] text-gray-400 dark:text-gray-500 mt-0.5">{date}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{date}</span>
       </div>
     );
   }
@@ -203,93 +203,19 @@ function ScoreCenter({ match, displayHome, displayAway, live }: ScoreCenterProps
       {time ? (
         <>
           <span className="text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{time}</span>
-          <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase tracking-wider">BRT</span>
+          <span className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">BRT</span>
         </>
       ) : (
         <span
-          className="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
           title="Horário ainda não divulgado pela FIFA"
         >
           Horário
           <br />a definir
         </span>
       )}
-      <span className="text-[10px] font-bold text-gray-300 dark:text-gray-600 mt-0.5">— × —</span>
-      <span className="text-[9px] text-gray-400 dark:text-gray-500">{date}</span>
-    </div>
-  );
-}
-
-// ─── ScoreEditInline — edição inline para jogos encerrados ──────────────────
-
-interface ScoreEditInlineProps {
-  match: MatchEntry;
-  initialHome: number;
-  initialAway: number;
-  onSave: (home: number, away: number) => void;
-  onCancel: () => void;
-}
-
-function ScoreEditInline({ match, initialHome, initialAway, onSave, onCancel }: ScoreEditInlineProps) {
-  // String para permitir o campo vazio durante a edição (parse no salvar).
-  const [home, setHome] = useState(String(initialHome));
-  const [away, setAway] = useState(String(initialAway));
-
-  return (
-    <div className="px-4 pb-3 pt-2 border-t border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60">
-      <p className="text-[10px] text-gray-500 dark:text-gray-400 text-center mb-2 font-medium uppercase tracking-wider">
-        Corrigir placar
-      </p>
-      <div className="flex items-center justify-center gap-2 mb-3">
-        {/* Time mandante */}
-        <div className="flex flex-col items-center gap-1 min-w-0 flex-1">
-          <span className="text-base leading-none">{match.homeFlag}</span>
-          <span className="text-[9px] text-gray-500 dark:text-gray-400 truncate max-w-full text-center">{match.homeTeam}</span>
-        </div>
-        {/* Inputs */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <input
-            type="number"
-            min={0}
-            max={99}
-            value={home}
-            onChange={(e) => setHome(e.target.value.replace(/\D/g, '').slice(0, 2))}
-            className="w-10 text-center text-lg font-bold tabular-nums rounded border border-blue-400 dark:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 py-0.5"
-            aria-label={`Gols ${match.homeTeam}`}
-            autoFocus
-          />
-          <span className="text-sm text-gray-400 dark:text-gray-500 font-bold">×</span>
-          <input
-            type="number"
-            min={0}
-            max={99}
-            value={away}
-            onChange={(e) => setAway(e.target.value.replace(/\D/g, '').slice(0, 2))}
-            className="w-10 text-center text-lg font-bold tabular-nums rounded border border-blue-400 dark:border-blue-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 py-0.5"
-            aria-label={`Gols ${match.awayTeam}`}
-          />
-        </div>
-        {/* Time visitante */}
-        <div className="flex flex-col items-center gap-1 min-w-0 flex-1">
-          <span className="text-base leading-none">{match.awayFlag}</span>
-          <span className="text-[9px] text-gray-500 dark:text-gray-400 truncate max-w-full text-center">{match.awayTeam}</span>
-        </div>
-      </div>
-      <div className="flex gap-2">
-        <button
-          onClick={() => onSave(Number(home) || 0, Number(away) || 0)}
-          className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
-        >
-          Salvar
-        </button>
-        <button
-          onClick={onCancel}
-          className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 text-xs transition-colors"
-          aria-label="Cancelar edição"
-        >
-          <X size={13} />
-        </button>
-      </div>
+      <span className="text-xs font-bold text-gray-300 dark:text-gray-600 mt-0.5">— × —</span>
+      <span className="text-xs text-gray-500 dark:text-gray-400">{date}</span>
     </div>
   );
 }
@@ -300,53 +226,33 @@ interface MatchCardProps {
   match: MatchEntry;
   displayHome: number | null;
   displayAway: number | null;
-  onSaveScore: (home: number, away: number) => void;
   live?: LiveScore | null;
   meta?: LiveScore | null;
 }
 
-function MatchCard({ match, displayHome, displayAway, onSaveScore, live, meta }: MatchCardProps) {
-  const [editing, setEditing] = useState(false);
+function MatchCard({ match, displayHome, displayAway, live, meta }: MatchCardProps) {
   const [showDetails, setShowDetails] = useState(false);
-  const isPast = match.status === 'past';
   const isLiveNow = Boolean(live?.isLive);
   // Detalhes da ESPN existem para qualquer jogo com event id (inclui futuros).
   const detailsEntry = meta ?? live ?? null;
   const canShowDetails = Boolean(detailsEntry?.espnEventId);
 
-  function handleSave(home: number, away: number) {
-    onSaveScore(home, away);
-    setEditing(false);
-  }
-
   return (
     <div
-      className={`bg-white dark:bg-gray-800 rounded-xl border overflow-hidden transition-shadow ${isLiveNow ? 'border-2 border-red-400 live-card-pulse' : 'border-gray-200 dark:border-gray-700'} ${match.isPlaceholder ? 'opacity-80' : ''} ${isPast && !editing && !live ? 'opacity-75 hover:opacity-100' : ''} ${editing ? 'ring-2 ring-blue-400 dark:ring-blue-500 shadow-md' : 'hover:shadow-md'}`}
+      className={`bg-white dark:bg-gray-800 rounded-xl border overflow-hidden transition-shadow ${isLiveNow ? 'border-2 border-red-400 live-card-pulse' : 'border-gray-200 dark:border-gray-700'} hover:shadow-md`}
     >
       {/* Cabeçalho */}
       <div className="flex items-center justify-between px-4 py-2 bg-gray-50 dark:bg-gray-700 border-b border-gray-100 dark:border-gray-600">
         <div className="flex items-center gap-2">
           <PhaseBadge phase={match.phase} />
           {match.phase === 'group' && match.group && (
-            <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium">
+            <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">
               Grupo {match.group}
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          {/* Botão editar — apenas em jogos encerrados, fora do modo de edição */}
-          {isPast && !editing && !live && (
-            <button
-              onClick={() => setEditing(true)}
-              className="flex items-center gap-1 text-[10px] text-gray-400 dark:text-gray-500 hover:text-blue-500 dark:hover:text-blue-400 transition-colors"
-              aria-label="Editar placar"
-              title="Editar placar"
-            >
-              <Pencil size={10} />
-              <span>editar</span>
-            </button>
-          )}
-          <span className="flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-400">
+          <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <MapPin size={10} />
             {match.city}
           </span>
@@ -367,15 +273,15 @@ function MatchCard({ match, displayHome, displayAway, onSaveScore, live, meta }:
 
       {/* Rodapé */}
       <div className="px-4 py-1.5 border-t border-gray-100 dark:border-gray-700 flex items-center justify-center gap-1.5">
-        <Clock size={10} className="text-gray-400" />
-        <p className="text-[10px] text-center text-gray-500 dark:text-gray-400">{match.venue}</p>
+        <Landmark size={10} className="text-gray-500 dark:text-gray-400" aria-hidden />
+        <p className="text-xs text-center text-gray-500 dark:text-gray-400">{match.venue}</p>
       </div>
 
       {/* Toggle de detalhes ESPN — gols, cartões, estatísticas */}
       {canShowDetails && (
         <button
           onClick={() => setShowDetails((v) => !v)}
-          className="w-full flex items-center justify-center gap-1 py-1.5 border-t border-gray-100 dark:border-gray-700 text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+          className="w-full flex items-center justify-center gap-1 py-1.5 border-t border-gray-100 dark:border-gray-700 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
           aria-expanded={showDetails}
         >
           {showDetails ? 'Ocultar detalhes' : 'Detalhes'}
@@ -393,16 +299,6 @@ function MatchCard({ match, displayHome, displayAway, onSaveScore, live, meta }:
         />
       )}
 
-      {/* Painel de edição inline — apenas jogos encerrados em modo edição */}
-      {isPast && editing && (
-        <ScoreEditInline
-          match={match}
-          initialHome={displayHome ?? 0}
-          initialAway={displayAway ?? 0}
-          onSave={handleSave}
-          onCancel={() => setEditing(false)}
-        />
-      )}
     </div>
   );
 }
@@ -424,7 +320,6 @@ function groupByShortDate(matches: MatchEntry[]): { date: string; games: MatchEn
 type CardPropsGetter = (m: MatchEntry) => {
   displayHome: number | null;
   displayAway: number | null;
-  onSaveScore: (home: number, away: number) => void;
   live: LiveScore | null;
   meta: LiveScore | null;
 };
@@ -500,8 +395,8 @@ function LiveStatusBar({ state, alerts }: { state: ReturnType<typeof useLiveScor
             onClick={alerts.toggle}
             className={`flex items-center gap-1.5 rounded-full font-bold transition-colors ${
               alerts.enabled
-                ? 'px-2 py-0.5 text-[10px] bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60'
-                : 'goal-alert-pulse px-2.5 py-1 text-[11px] bg-green-500 text-white shadow-sm hover:bg-green-600'
+                ? 'px-2 py-0.5 text-xs bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:hover:bg-green-900/60'
+                : 'goal-alert-pulse px-2.5 py-1 text-xs bg-green-500 text-white shadow-sm hover:bg-green-600'
             }`}
             title={alerts.enabled ? 'Alertas de gol ligados (som + notificação) — toque para desligar' : 'Ative para receber som + notificação a cada gol'}
             aria-pressed={alerts.enabled}
@@ -521,7 +416,7 @@ function LiveStatusBar({ state, alerts }: { state: ReturnType<typeof useLiveScor
             )}
           </button>
         )}
-        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-gray-400 dark:text-gray-500 shrink-0">
+        <div className="flex items-center gap-1.5 text-xs sm:text-xs text-gray-500 dark:text-gray-400 shrink-0">
           <Radio size={11} className={state.loading ? 'animate-pulse text-green-500' : ''} />
           <span className="tabular-nums whitespace-nowrap">
             {state.lastUpdated ? `atualizado ${timeAgo(state.lastUpdated)}` : 'atualizando…'}
@@ -554,14 +449,9 @@ function applyBracketTeams(
 }
 
 export function GamesView() {
-  const { getScore, setScore } = useGroupScores();
   const live = useLiveScores();
   const { byMatchId: bracketByMatchId } = useKnockoutBracket();
-  const teamNames = useMemo(
-    () => Object.fromEntries(ALL_MATCHES.map((m) => [m.key, { home: m.homeTeam, away: m.awayTeam }])),
-    [],
-  );
-  const alerts = useGoalAlerts(live, teamNames);
+  const alerts = useGoalAlertsPref();
   const phases = getFixturesByPhase();
   const koPhases = phases.filter((p) => KO_PHASES.includes(p.phase));
 
@@ -569,8 +459,9 @@ export function GamesView() {
     .map((m) => applyBracketTeams(m, bracketByMatchId));
   const todayGames = ALL_MATCHES.filter((m) => m.status === 'today')
     .map((m) => applyBracketTeams(m, bracketByMatchId));
-  const upcomingGames = ALL_MATCHES.filter((m) => m.status === 'future')
-    .map((m) => applyBracketTeams(m, bracketByMatchId));
+  // Cada jogo aparece uma vez: hoje e resultados (qualquer fase), próximos da
+  // fase de grupos aqui e próximos do mata-mata na seção própria, por fase.
+  const upcomingGames = ALL_MATCHES.filter((m) => m.status === 'future' && m.phase === 'group');
   const upcomingGroups = groupByShortDate(upcomingGames);
   const pastGroups = groupByShortDate([...pastGames].reverse());
   const hasAnyContent = ALL_MATCHES.length > 0;
@@ -585,43 +476,29 @@ export function GamesView() {
 
   // Mata-mata achatado em grupos-de-data (fase → data), p/ paginar por DATA
   // como as outras seções, mas mantendo o cabeçalho da fase quando ela muda.
-  const koDateGroups = koPhases.flatMap((p) =>
-    groupByShortDate(
-      ALL_MATCHES.filter((m) => m.phase === p.phase)
-        .map((m) => applyBracketTeams(m, bracketByMatchId)),
-    ).map((g) => ({
+  const koDateGroups = koPhases.flatMap((p) => {
+    const games = ALL_MATCHES.filter((m) => m.phase === p.phase && m.status === 'future')
+      .map((m) => applyBracketTeams(m, bracketByMatchId));
+    return groupByShortDate(games).map((g) => ({
       phase: p.phase,
       label: p.label,
-      count: p.fixtures.length,
+      count: games.length,
       date: g.date,
       games: g.games,
-    })),
-  );
+    }));
+  });
   const [visibleKoDates, setVisibleKoDates] = useState(KO_DATES_INITIAL);
   const visibleKoGroups = koDateGroups.slice(0, visibleKoDates);
   const hasMoreKo = visibleKoDates < koDateGroups.length;
 
   /**
-   * Monta as props de cada card.
-   * Para jogos passados: localStorage tem PRIORIDADE sobre o placar fixo do matches.ts.
-   * Para jogos de hoje: localStorage é a fonte (inputs contínuos).
-   * Para futuros: sem score.
+   * Monta as props de cada card. Só dados reais: placar fixo de matches.ts
+   * (jogos passados), placar ao vivo/final da ESPN. Sem placar → "— × —".
    */
   function cardProps(m: MatchEntry): ReturnType<CardPropsGetter> {
-    const saved = getScore(m.key);
+    let displayHome: number | null = m.status === 'past' ? m.homeScore ?? null : null;
+    let displayAway: number | null = m.status === 'past' ? m.awayScore ?? null : null;
 
-    // Placar efetivo: localStorage primeiro, fallback para matches.ts (apenas past)
-    let displayHome: number | null = saved?.home ?? null;
-    let displayAway: number | null = saved?.away ?? null;
-    if (m.status === 'past' && displayHome === null && m.homeScore !== undefined) {
-      displayHome = m.homeScore;
-    }
-    if (m.status === 'past' && displayAway === null && m.awayScore !== undefined) {
-      displayAway = m.awayScore;
-    }
-
-    // Placar ao vivo (real, vindo do proxy) é injetado apenas no display —
-    // NÃO é gravado no localStorage, para não sobrescrever o chute do usuário.
     const liveScore = live.getLive(m.key);
     // Entrada da ESPN em qualquer estado (inclui futuros) → habilita "Detalhes".
     const metaEntry = live.getEntry(m.key);
@@ -642,9 +519,8 @@ export function GamesView() {
     return {
       displayHome,
       displayAway,
-      onSaveScore: (home: number, away: number) => setScore(m.key, home, away),
-      // Placar autoritativo só quando o mata-mata está ao vivo (não sobrescreve
-      // o card de jogos futuros/passados editáveis).
+      // Mata-mata: placar autoritativo só quando está ao vivo (o final entra
+      // em displayHome/displayAway acima).
       live: liveScore ?? (koLive?.isLive ? koLive : null),
       meta: metaEntry ?? koLive,
     };
@@ -686,7 +562,7 @@ export function GamesView() {
       {pastGames.length > 0 && (
         <section>
           <div className="flex items-center gap-2 mb-5">
-            <CheckCircle size={16} className="text-gray-400 dark:text-gray-500" />
+            <CheckCircle size={16} className="text-gray-500 dark:text-gray-400" />
             <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Resultados anteriores</h2>
             <span className="text-xs text-gray-500 dark:text-gray-400">({pastGames.length})</span>
           </div>
@@ -703,7 +579,7 @@ export function GamesView() {
               >
                 Ver mais resultados
               </button>
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
                 {visiblePastDates} de {pastGroups.length} datas
               </span>
             </div>
@@ -732,7 +608,7 @@ export function GamesView() {
               >
                 Ver mais jogos
               </button>
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
                 {visibleUpcomingDates} de {upcomingGroups.length} datas
               </span>
             </div>
@@ -751,13 +627,13 @@ export function GamesView() {
                 <div key={`${g.phase}-${g.date}`} className="space-y-2">
                   {newPhase && (
                     <div className="flex items-center gap-2 pt-2 mb-3">
-                      <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${PHASE_BADGE[g.phase].classes}`}>
+                      <span className={`text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded ${PHASE_BADGE[g.phase].classes}`}>
                         {g.label}
                       </span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">({g.count} jogos)</span>
                     </div>
                   )}
-                  <h4 className="text-xs text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2 px-1">
+                  <h4 className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2 px-1">
                     {g.date}
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
@@ -777,7 +653,7 @@ export function GamesView() {
               >
                 Ver mais jogos
               </button>
-              <span className="text-[10px] text-gray-400 dark:text-gray-500">
+              <span className="text-xs text-gray-500 dark:text-gray-400">
                 {visibleKoGroups.length} de {koDateGroups.length} datas
               </span>
             </div>

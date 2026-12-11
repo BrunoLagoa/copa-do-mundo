@@ -1,5 +1,6 @@
 import type { BracketTeam, BracketMatch } from '../types';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
+import { Flag } from './Flag';
 
 interface ResultMatchCardProps {
   match: BracketMatch;
@@ -28,7 +29,7 @@ function ResultTeamRow({ team, score, isWinner, dim, isFinal = false }: ResultTe
   const normal =
     'bg-gray-50 border border-gray-200 text-gray-700 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200';
   const empty =
-    'bg-gray-50 border border-dashed border-gray-200 text-gray-400 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-500';
+    'bg-gray-50 border border-dashed border-gray-200 text-gray-500 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400';
 
   if (!team) {
     return (
@@ -39,12 +40,22 @@ function ResultTeamRow({ team, score, isWinner, dim, isFinal = false }: ResultTe
     );
   }
 
+  // Vaga ainda sem seleção ("1º do Grupo A"): só o rótulo, sem selo repetido nem placar.
+  if (team.isPlaceholder) {
+    return (
+      <div className={`${base} ${empty}`} title="Vaga definida na fase de grupos">
+        <Flag emoji={team.flag} className="text-base" />
+        <span className="flex-1 truncate">{team.name}</span>
+      </div>
+    );
+  }
+
   return (
     <div className={`${base} ${isWinner ? winner : normal} ${dim ? 'opacity-55' : ''}`}>
-      <span className="text-base leading-none">{team.flag}</span>
+      <Flag emoji={team.flag} className="text-base" />
       <span className="flex-1 truncate">{team.name}</span>
       {team.seed && (
-        <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0 mr-1">{team.seed}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0 mr-1">{team.seed}</span>
       )}
       <span
         className={[
@@ -85,7 +96,7 @@ export function ResultMatchCard({
     ? 'flex items-center justify-between text-sm text-amber-700 dark:text-amber-300 mb-0.5 font-medium'
     : isThird
       ? 'flex items-center justify-between text-xs text-orange-700 dark:text-orange-300/90 mb-0.5 font-medium'
-      : 'flex items-center justify-between text-xs text-gray-400 dark:text-gray-500 mb-0.5';
+      : 'flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-0.5';
   const timeClass =
     isFinal || isThird
       ? 'text-amber-700 dark:text-amber-300 font-bold tabular-nums'
@@ -146,7 +157,7 @@ export function ResultMatchCard({
       />
 
       {isFinished && (
-        <p className="text-center text-[11px] font-medium text-gray-400 dark:text-gray-500">
+        <p className="text-center text-xs font-medium text-gray-500 dark:text-gray-400">
           {result?.isPenalty ? 'Encerrado · pênaltis' : 'Encerrado'}
         </p>
       )}

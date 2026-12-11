@@ -105,7 +105,7 @@ export function KnockoutView() {
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                   <span aria-hidden>🥉</span> Disputa do 3º lugar
                 </h3>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Perdedores das semifinais
                 </p>
               </div>

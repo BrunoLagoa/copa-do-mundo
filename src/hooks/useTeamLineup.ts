@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { espnIdForSlug } from '../data/espnTeams';
 import type { PosGroup } from './useTeamProfile';
 import { ESPN_SITE } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 
 const BASE = ESPN_SITE;
 
@@ -139,9 +140,8 @@ export function useTeamLineup(slug: string | undefined): TeamLineupState {
     abortRef.current = ctrl;
     setLoading(true);
     try {
-      const schedRes = await fetch(`${BASE}/teams/${id}/schedule`, { signal: ctrl.signal, cache: 'no-store' });
-      if (!schedRes.ok) throw new Error(`HTTP ${schedRes.status}`);
-      const sched = await schedRes.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sched = await fetchJson<any>(`${BASE}/teams/${id}/schedule`, { signal: ctrl.signal, maxAgeMs: 60_000 });
       /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
       const done: any[] = (sched?.events ?? []).filter((e: any) => e?.competitions?.[0]?.status?.type?.completed);
       const last = done[done.length - 1];
@@ -152,9 +152,8 @@ export function useTeamLineup(slug: string | undefined): TeamLineupState {
       }
       // SEM lang=pt: a ESPN localiza os códigos de posição (CD-L→ZE, AM→MA), o
       // que quebraria o mapeamento posição→coordenada na formação do campo.
-      const sumRes = await fetch(`${BASE}/summary?event=${eventId}`, { signal: ctrl.signal, cache: 'no-store' });
-      if (!sumRes.ok) throw new Error(`HTTP ${sumRes.status}`);
-      setLineup(parseLineup(await sumRes.json(), id));
+      const summary = await fetchJson(`${BASE}/summary?event=${eventId}`, { signal: ctrl.signal, maxAgeMs: 10 * 60_000 });
+      setLineup(parseLineup(summary, id));
       setAvailable(true);
     } catch (err) {
       if ((err as Error).name !== 'AbortError') setAvailable(true);

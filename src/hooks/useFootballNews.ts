@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ESPN_SITE, withEspnLang } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 
 const NEWS_URL = `${ESPN_SITE}/news`;
 const POLL_MS = 5 * 60_000;
@@ -83,9 +84,7 @@ export function useFootballNews(): NewsState {
     abortRef.current = ctrl;
     setLoading(true);
     try {
-      const res = await fetch(withEspnLang(NEWS_URL), { signal: ctrl.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setArticles(parseNews(await res.json()));
+      setArticles(parseNews(await fetchJson(withEspnLang(NEWS_URL), { signal: ctrl.signal, maxAgeMs: 60_000 })));
       setLastUpdated(new Date());
       setError(false);
     } catch (err) {

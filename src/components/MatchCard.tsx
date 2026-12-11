@@ -1,4 +1,5 @@
 import type { BracketTeam, BracketMatch } from '../types';
+import { Flag } from './Flag';
 
 interface MatchCardProps {
   match: BracketMatch;
@@ -24,13 +25,23 @@ function TeamButton({ team, isWinner, disabled, onClick, isFinal = false }: Team
   const winnerAnimation = isFinal && isWinner ? 'final-winner-animate' : '';
   const winner = 'bg-green-50 border border-green-300 font-semibold text-green-900 dark:bg-emerald-900/30 dark:border-emerald-700 dark:text-emerald-200';
   const normal = 'bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700';
-  const empty = 'bg-gray-50 border border-dashed border-gray-200 text-gray-400 cursor-default dark:bg-gray-800 dark:border-gray-700 dark:text-gray-500';
+  const empty = 'bg-gray-50 border border-dashed border-gray-200 text-gray-500 cursor-default dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400';
 
   if (!team) {
     return (
       <div className={`${base} ${empty}`}>
         <span className="text-base">—</span>
         <span>A definir</span>
+      </div>
+    );
+  }
+
+  // Vaga ainda sem seleção ("1º do Grupo A"): rótulo, não botão.
+  if (team.isPlaceholder) {
+    return (
+      <div className={`${base} ${empty}`} title="Vaga definida na fase de grupos">
+        <Flag emoji={team.flag} className="text-base opacity-60" />
+        <span className="flex-1 truncate">{team.name}</span>
       </div>
     );
   }
@@ -42,10 +53,10 @@ function TeamButton({ team, isWinner, disabled, onClick, isFinal = false }: Team
       onClick={onClick}
       className={`${base} ${isWinner ? winner : normal} ${winnerAnimation} ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
     >
-      <span className="text-base leading-none">{team.flag}</span>
+      <Flag emoji={team.flag} className="text-base" />
       <span className="flex-1 truncate">{team.name}</span>
       {team.seed && (
-        <span className="text-xs text-gray-400 dark:text-gray-500 shrink-0">{team.seed}</span>
+        <span className="text-xs text-gray-500 dark:text-gray-400 shrink-0">{team.seed}</span>
       )}
     </button>
   );
@@ -69,7 +80,7 @@ export function MatchCard({
     ? 'flex items-center justify-between text-sm text-amber-700 dark:text-amber-300 mb-0.5 font-medium'
     : isThird
       ? 'flex items-center justify-between text-xs text-orange-700 dark:text-orange-300/90 mb-0.5 font-medium'
-      : 'flex items-center justify-between text-xs text-gray-400 dark:text-gray-500 mb-0.5';
+      : 'flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 mb-0.5';
   const timeClass =
     isFinal || isThird
       ? 'text-amber-700 dark:text-amber-300 font-bold tabular-nums'

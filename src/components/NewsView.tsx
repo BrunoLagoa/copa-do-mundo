@@ -44,7 +44,7 @@ function FeaturedCard({ article }: { article: NewsArticle }) {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-          <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
             Destaque
           </span>
           <h2 className="mt-2 text-lg sm:text-2xl font-bold leading-tight text-white">
@@ -55,7 +55,7 @@ function FeaturedCard({ article }: { article: NewsArticle }) {
               {article.description}
             </p>
           )}
-          <div className="mt-2 flex items-center gap-2 text-[11px] text-gray-300">
+          <div className="mt-2 flex items-center gap-2 text-xs text-gray-300">
             {article.byline && <span className="truncate">{article.byline}</span>}
             {article.byline && article.published && <span>·</span>}
             <span>{timeAgo(article.published)}</span>
@@ -99,7 +99,7 @@ function NewsCard({ article }: { article: NewsArticle }) {
             {article.description}
           </p>
         )}
-        <div className="mt-auto flex items-center gap-1.5 pt-2.5 text-[11px] text-gray-400 dark:text-gray-500">
+        <div className="mt-auto flex items-center gap-1.5 pt-2.5 text-xs text-gray-500 dark:text-gray-400">
           <span>{timeAgo(article.published)}</span>
           <ExternalLink size={11} className="ml-auto shrink-0" />
         </div>
@@ -137,7 +137,7 @@ export function NewsView() {
           Notícias
         </h1>
         {lastUpdated && (
-          <span className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-gray-500">
+          <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
             <Radio size={11} className="text-green-500" />
             atualizado {timeAgo(lastUpdated)}
           </span>
@@ -150,7 +150,7 @@ export function NewsView() {
           <p className="mt-3 text-sm font-semibold text-gray-700 dark:text-gray-200">
             Não foi possível carregar as notícias
           </p>
-          <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
             A fonte (ESPN) pode estar indisponível. Tente novamente em instantes.
           </p>
         </div>

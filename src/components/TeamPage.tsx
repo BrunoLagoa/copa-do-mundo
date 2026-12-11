@@ -30,6 +30,7 @@ import type { LiveScore } from '../hooks/useLiveScores';
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import { FIXTURES } from '../data/matches';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
+import { Flag } from './Flag';
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
@@ -275,7 +276,7 @@ function Stat({ label, value, accent }: { label: string; value: React.ReactNode;
   return (
     <div className="rounded-xl border border-gray-200 bg-white px-2 py-2 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800">
       <div className={`text-lg font-extrabold tabular-nums leading-none ${accent ?? 'text-gray-900 dark:text-gray-100'}`}>{value}</div>
-      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">{label}</div>
+      <div className="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
     </div>
   );
 }
@@ -288,7 +289,7 @@ function AvgCard({ label, value, suffix, color }: { label: string; value: string
       <div className="text-2xl font-extrabold leading-none tabular-nums" style={color ? { color } : undefined}>
         {value}<span className="text-sm font-bold">{suffix}</span>
       </div>
-      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">{label}</div>
+      <div className="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
     </div>
   );
 }
@@ -297,7 +298,7 @@ function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-white px-2 py-2 text-center dark:border-gray-700 dark:bg-gray-800">
       <div className="text-base font-extrabold tabular-nums text-gray-900 dark:text-gray-100">{value}</div>
-      <div className="text-[9px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">{label}</div>
+      <div className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
     </div>
   );
 }
@@ -317,7 +318,7 @@ function SquadCard({ p, color, onClick }: { p: SquadVM; color: string | null; on
         </div>
         {p.number != null && (
           <span
-            className="absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white shadow ring-2 ring-white dark:ring-gray-800"
+            className="absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white shadow ring-2 ring-white dark:ring-gray-800"
             style={{ backgroundColor: color ?? '#16a34a' }}
           >
             {p.number}
@@ -328,10 +329,10 @@ function SquadCard({ p, color, onClick }: { p: SquadVM; color: string | null; on
         <p className="truncate text-sm font-semibold text-gray-900 group-hover:text-green-600 dark:text-gray-100 dark:group-hover:text-green-400">
           {p.name}
         </p>
-        {sub && <p className="truncate text-[11px] text-gray-400 dark:text-gray-500">{sub}</p>}
+        {sub && <p className="truncate text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
       </div>
       {p.injured && (
-        <span title="Lesão / dúvida" className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+        <span title="Lesão / dúvida" className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
           <Activity size={11} className="inline" />
         </span>
       )}
@@ -428,7 +429,7 @@ function EspnPlayerModal({ p, teamFlag, color, onClose }: {
           </button>
 
           <div className="relative">
-            <span className="inline-block rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-white shadow-sm backdrop-blur-sm">
+            <span className="inline-block rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.15em] text-white shadow-sm backdrop-blur-sm">
               {posNamePt}
             </span>
             <div className="mt-2.5 flex items-end justify-between gap-2">
@@ -444,7 +445,7 @@ function EspnPlayerModal({ p, teamFlag, color, onClose }: {
               {p.flag ? (
                 <img src={p.flag} alt="" className="h-7 w-10 shrink-0 rounded-[3px] object-cover shadow-md ring-1 ring-white/30" />
               ) : (
-                <span className="shrink-0 text-3xl leading-none drop-shadow">{teamFlag}</span>
+                <Flag emoji={teamFlag} className="shrink-0 text-3xl drop-shadow" />
               )}
             </div>
           </div>
@@ -483,7 +484,7 @@ function EspnPlayerModal({ p, teamFlag, color, onClose }: {
                   {a.icon}
                 </span>
                 <p className="text-sm font-extrabold leading-none text-gray-900 dark:text-gray-50">{a.value}</p>
-                <p className="mt-1 text-[9px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{a.label}</p>
+                <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{a.label}</p>
               </div>
             ))}
           </div>
@@ -494,7 +495,7 @@ function EspnPlayerModal({ p, teamFlag, color, onClose }: {
           <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-5 text-xs text-gray-500 dark:text-gray-400">
             {secondary.map((s, i) => (
               <span key={i} className="inline-flex items-center gap-1">
-                <span className="text-gray-400 dark:text-gray-500">{s.icon}</span>
+                <span className="text-gray-500 dark:text-gray-400">{s.icon}</span>
                 <span className="font-semibold tabular-nums text-gray-700 dark:text-gray-300">{s.value}</span>
               </span>
             ))}
@@ -514,12 +515,12 @@ function EspnPlayerModal({ p, teamFlag, color, onClose }: {
         {/* ── Sobre ── */}
         {facts.length > 0 && (
           <div className="mt-4 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
-            <p className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 dark:text-gray-500">Sobre</p>
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400">Sobre</p>
             <dl className="space-y-2">
               {facts.map((f) => (
                 <div key={f.label} className="flex items-center gap-2.5 text-xs">
-                  <span className="shrink-0 text-gray-400 dark:text-gray-500">{f.icon}</span>
-                  <dt className="shrink-0 font-medium text-gray-400 dark:text-gray-500">{f.label}</dt>
+                  <span className="shrink-0 text-gray-500 dark:text-gray-400">{f.icon}</span>
+                  <dt className="shrink-0 font-medium text-gray-500 dark:text-gray-400">{f.label}</dt>
                   <dd className="ml-auto truncate text-right font-semibold text-gray-800 dark:text-gray-200">{f.value}</dd>
                 </div>
               ))}
@@ -566,9 +567,9 @@ function LiveMatchCallout({
       </div>
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="text-2xl leading-none">{teamFlag}</span>
+          <Flag emoji={teamFlag} className="text-2xl" />
           <span className="text-sm font-medium opacity-90">vs</span>
-          <span className="text-2xl leading-none">{opponentFlag}</span>
+          <Flag emoji={opponentFlag} className="text-2xl" />
           <span className="truncate text-base font-bold">{opponent}</span>
         </div>
         <div className="shrink-0 text-right">
@@ -605,16 +606,16 @@ function NextMatchCallout({ fixture, teamSlug, teamFlag }: { fixture: Fixture; t
       </div>
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="text-2xl leading-none">{teamFlag}</span>
+          <Flag emoji={teamFlag} className="text-2xl" />
           <span className="text-sm font-medium opacity-90">vs</span>
-          <span className="text-2xl leading-none">{opponentFlag}</span>
+          <Flag emoji={opponentFlag} className="text-2xl" />
           <span className="truncate text-base font-bold">{opponent}</span>
         </div>
         <div className="shrink-0 text-right">
           {fixture.time ? (
             <>
               <div className="text-lg font-bold tabular-nums">{fixture.time}</div>
-              <div className="text-[10px] uppercase opacity-80">BRT</div>
+              <div className="text-xs uppercase opacity-80">BRT</div>
             </>
           ) : (
             <div className="text-xs font-semibold uppercase leading-tight opacity-90">
@@ -796,7 +797,7 @@ export function TeamPage() {
           <img src={info.logo} alt="" className="pointer-events-none absolute -right-6 -top-6 h-40 w-40 opacity-10" />
         )}
         <div className="relative flex items-start gap-4">
-          <span className="text-5xl leading-none drop-shadow sm:text-6xl">{team.team.flag}</span>
+          <Flag emoji={team.team.flag} className="text-5xl drop-shadow sm:text-6xl" />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-black leading-tight sm:text-3xl">{team.team.name}</h1>
             <p className="mt-1 text-sm text-white/80">
@@ -806,19 +807,19 @@ export function TeamPage() {
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {info?.standingSummary && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold backdrop-blur">
                   <Trophy size={12} /> {info.standingSummary}
                 </span>
               )}
               {team.team.isHost && (
-                <span className="rounded-full bg-yellow-300/90 px-2.5 py-1 text-[11px] font-bold text-yellow-900">
+                <span className="rounded-full bg-yellow-300/90 px-2.5 py-1 text-xs font-bold text-yellow-900">
                   País-sede
                 </span>
               )}
               {lastUpdated && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-[11px] font-medium">
-                  <Radio size={11} className="animate-pulse" />
-                  {lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-2.5 py-1 text-xs font-medium">
+                  <Radio size={11} className="animate-pulse motion-reduce:animate-none" aria-hidden />
+                  Atualizado {lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               )}
             </div>
@@ -898,7 +899,7 @@ export function TeamPage() {
               {realLineup ? 'Escalação titular' : 'Escalação projetada'}
             </label>
             {realLineup && (
-              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-900/40 dark:text-green-300">
+              <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700 dark:bg-green-900/40 dark:text-green-300">
                 <Radio size={9} className="animate-pulse" /> real · último jogo
               </span>
             )}
@@ -945,7 +946,7 @@ export function TeamPage() {
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400">
               {stats.games} {stats.games === 1 ? 'jogo' : 'jogos'}
             </span>
-            <span className="text-xs font-normal text-gray-400 dark:text-gray-500">· médias por jogo</span>
+            <span className="text-xs font-normal text-gray-500 dark:text-gray-400">· médias por jogo</span>
           </h2>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -986,7 +987,7 @@ export function TeamPage() {
               {squad.length}
             </span>
           </h2>
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${
             usingEspn
               ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
               : 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400'
@@ -998,7 +999,7 @@ export function TeamPage() {
         <div className="space-y-5">
           {grouped.map(({ g, label, items }) => (
             <div key={g}>
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                 {label} <span className="text-gray-300 dark:text-gray-600">· {items.length}</span>
               </h3>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -1027,7 +1028,7 @@ export function TeamPage() {
         {/* Eliminatórias */}
         {koMatches.length > 0 && (
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
               Eliminatórias
             </h3>
             <div className="space-y-2">
@@ -1057,10 +1058,10 @@ export function TeamPage() {
 
                 const opponentContent = (
                   <>
-                    <span className="text-xl leading-none">{opponentFlag}</span>
+                    <Flag emoji={opponentFlag} className="text-xl" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-gray-800 hover:underline dark:text-gray-200">{opponent}</p>
-                      <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
                         {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
                       </p>
                     </div>
@@ -1072,7 +1073,7 @@ export function TeamPage() {
                     key={g.id}
                     className={`flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${played && !isLive ? 'opacity-80' : ''}`}
                   >
-                    <span className="w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                    <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                       {PHASE_LABEL(g)}
                     </span>
                     {opponentResolved ? (
@@ -1090,7 +1091,7 @@ export function TeamPage() {
                     {played && myScore != null && oppScore != null ? (
                       <div className="flex shrink-0 items-center gap-2">
                         {isLive && bd?.clock && (
-                          <span className="flex items-center gap-1 text-[10px] font-bold text-red-500">
+                          <span className="flex items-center gap-1 text-xs font-bold text-red-500">
                             <Radio size={10} className="animate-pulse" />{bd.clock}
                           </span>
                         )}
@@ -1098,7 +1099,7 @@ export function TeamPage() {
                           {myScore} <span className="text-gray-300 dark:text-gray-600">-</span> {oppScore}
                         </span>
                         {res && (
-                          <span className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${resColor}`}>{res}</span>
+                          <span className={`flex h-5 w-5 items-center justify-center rounded text-xs font-bold ${resColor}`}>{res}</span>
                         )}
                       </div>
                     ) : (
@@ -1118,7 +1119,7 @@ export function TeamPage() {
         {/* Fase de Grupos */}
         {matches.length > 0 && (
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
               Fase de Grupos
             </h3>
             <div className="space-y-2">
@@ -1145,7 +1146,7 @@ export function TeamPage() {
                     key={g.id}
                     className={`flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${played && !live?.isLive ? 'opacity-80' : ''}`}
                   >
-                    <span className="w-16 shrink-0 text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                    <span className="w-16 shrink-0 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                       {PHASE_LABEL(g)}
                     </span>
                     {opponentSlug !== 'tbd' ? (
@@ -1153,10 +1154,10 @@ export function TeamPage() {
                         to={`/team/${opponentSlug}`}
                         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg transition-colors hover:opacity-80"
                       >
-                        <span className="text-xl leading-none">{opponentFlag}</span>
+                        <Flag emoji={opponentFlag} className="text-xl" />
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-gray-800 hover:underline dark:text-gray-200">{opponent}</p>
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
                           </p>
                         </div>
@@ -1164,10 +1165,10 @@ export function TeamPage() {
                     ) : (
                       // Vaga da repescagem: adversária ainda indefinida → sem link.
                       <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <span className="text-xl leading-none opacity-60">{opponentFlag}</span>
+                        <Flag emoji={opponentFlag} className="text-xl opacity-60" />
                         <div className="min-w-0">
                           <p className="truncate text-sm italic text-gray-500 dark:text-gray-400">{opponent}</p>
-                          <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
                             {isHome ? 'em casa' : 'fora'} · {formatDate(g.date)} · {g.city}
                           </p>
                         </div>
@@ -1176,7 +1177,7 @@ export function TeamPage() {
                     {played ? (
                       <div className="flex shrink-0 items-center gap-2">
                         {live?.isLive && (
-                          <span className="flex items-center gap-1 text-[10px] font-bold text-red-500">
+                          <span className="flex items-center gap-1 text-xs font-bold text-red-500">
                             <Radio size={10} className="animate-pulse" />{live.clock}
                           </span>
                         )}
@@ -1184,7 +1185,7 @@ export function TeamPage() {
                           {myScore} <span className="text-gray-300 dark:text-gray-600">-</span> {oppScore}
                         </span>
                         {res && (
-                          <span className={`flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ${resColor}`}>{res}</span>
+                          <span className={`flex h-5 w-5 items-center justify-center rounded text-xs font-bold ${resColor}`}>{res}</span>
                         )}
                       </div>
                     ) : (
@@ -1203,7 +1204,7 @@ export function TeamPage() {
       </section>
 
       {/* nota */}
-      <p className="mt-6 text-center text-[11px] text-gray-400 dark:text-gray-600">
+      <p className="mt-6 text-center text-xs text-gray-500 dark:text-gray-600">
         {usingEspn
           ? `Elenco e estatísticas ao vivo via ESPN · escalação no campo é ${realLineup ? 'a titular do último jogo' : 'projetada por elenco'} · jogos: calendário oficial FIFA.`
           : 'Jogos: calendário oficial FIFA, em horário de Brasília · elenco e estatísticas via ESPN quando disponíveis.'}

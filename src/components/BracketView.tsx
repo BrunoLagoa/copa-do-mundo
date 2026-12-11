@@ -9,6 +9,8 @@ import { collectDependents, deriveRounds, overlayTeams } from '../utils/bracketU
 import { useKnockoutBracket } from '../hooks/useKnockoutBracket';
 import type { KnockoutMatchData } from '../hooks/useKnockoutBracket';
 import { encodeState, decodeState } from '../utils/shareState';
+import { FIXTURES } from '../data/matches';
+import { formatShortDate } from '../utils/matchDate';
 
 /**
  * Simulador de palpite. Parte do quadro REAL da ESPN: as seleções já
@@ -21,6 +23,17 @@ import { encodeState, decodeState } from '../utils/shareState';
 /** Palpite do usuário: matchId → NOME do time escolhido (robusto a re-render/URL). */
 type Picks = Record<string, string>;
 
+function isRealTeam(t: BracketTeam | null): boolean {
+  return Boolean(t && !t.isPlaceholder);
+}
+
+/** "24 jun – 8 jul": período da fase de grupos, derivado dos fixtures. */
+const GROUP_STAGE_LABEL = (() => {
+  const dates = FIXTURES.filter((f) => f.phase === 'group').map((f) => f.date).sort();
+  if (dates.length === 0) return '';
+  return `${formatShortDate(dates[0]).toLowerCase()} – ${formatShortDate(dates[dates.length - 1]).toLowerCase()}`;
+})();
+
 /**
  * Vencedor efetivo de um confronto: palpite do usuário tem prioridade; senão,
  * o resultado real da ESPN — mas só enquanto o time vencedor ainda estiver no
@@ -31,8 +44,13 @@ function pickWinner(
   e: KnockoutMatchData | undefined,
   picks: Picks,
 ): BracketTeam | null {
-  const present = (name: string | undefined): BracketTeam | null =>
-    !name ? null : m.teamA?.name === name ? m.teamA : m.teamB?.name === name ? m.teamB : null;
+  // Só seleções de verdade recebem palpite — nunca o rótulo de vaga ("1º do Grupo A"),
+  // nem mesmo vindo de um link antigo.
+  const present = (name: string | undefined): BracketTeam | null => {
+    if (!name) return null;
+    const t = m.teamA?.name === name ? m.teamA : m.teamB?.name === name ? m.teamB : null;
+    return t && !t.isPlaceholder ? t : null;
+  };
 
   const userPick = present(picks[m.id]);
   if (userPick) return userPick;
@@ -104,7 +122,13 @@ export function BracketView() {
     };
   }, [byMatchId, picks]);
 
-  const pickCount = Object.keys(picks).length;
+  // Só conta palpites que valem no quadro atual (ignora rótulos de vaga de links antigos).
+  const pickCount = Object.entries(picks).filter(([id, name]) => winners[id]?.name === name).length;
+  // Nenhuma seleção definida nas oitavas ainda → não há o que palpitar.
+  const awaitingGroups = useMemo(
+    () => bracketRounds[0]?.matches.every((m) => !isRealTeam(m.teamA) && !isRealTeam(m.teamB)) ?? true,
+    [bracketRounds],
+  );
 
   async function handleShare() {
     // Compartilha o quadro como exibido (palpite + realidade) → o destinatário
@@ -148,12 +172,22 @@ export function BracketView() {
   return (
     <section className="px-2 md:px-4 py-4 md:py-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <p className="flex-1 min-w-[12rem] text-xs text-amber-700 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded-lg px-3 py-2">
-          🔮 Simulador — começa com os classificados reais e resultados já decididos.
-          Clique em um time para palpitar; sua escolha sobrepõe o resultado real.
-        </p>
+        {awaitingGroups ? (
+          <div className="flex-1 min-w-[12rem] text-sm text-amber-900 bg-amber-50 border border-amber-200 dark:text-amber-100 dark:bg-amber-900/30 dark:border-amber-800 rounded-lg px-3 py-2">
+            <p className="font-semibold">O palpite abre quando as oitavas tiverem seleções definidas.</p>
+            <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200">
+              As vagas saem da fase de grupos ({GROUP_STAGE_LABEL}). A partir daí, toque numa seleção
+              para dizer quem avança até a final.
+            </p>
+          </div>
+        ) : (
+          <p className="flex-1 min-w-[12rem] text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:text-amber-200 dark:bg-amber-900/30 dark:border-amber-800 rounded-lg px-3 py-2">
+            Simulador: começa com as classificadas reais e os resultados já decididos.
+            Toque numa seleção para palpitar; sua escolha sobrepõe o resultado real.
+          </p>
+        )}
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden sm:flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
+          <span className="hidden sm:flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             {liveCount > 0 ? (
               <>
                 <span className="relative flex h-2 w-2">
@@ -165,7 +199,7 @@ export function BracketView() {
             ) : available && lastUpdated ? (
               <>
                 <RefreshCw size={12} />
-                {`Real ${lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+                {`Atualizado ${lastUpdated.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
               </>
             ) : null}
           </span>
@@ -208,7 +242,7 @@ export function BracketView() {
                 <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">
                   <span aria-hidden>🥉</span> Disputa do 3º lugar
                 </h3>
-                <p className="text-[11px] text-gray-400 dark:text-gray-500">
+                <p className="text-xs text-gray-500 dark:text-gray-400">
                   Perdedores das semifinais
                 </p>
               </div>

@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { espnIdForSlug } from '../data/espnTeams';
 import { ESPN_SITE } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 
 const BASE = ESPN_SITE;
 
@@ -150,9 +151,9 @@ export function useTeamStats(slug: string | undefined): TeamStatsState {
     abortRef.current = ctrl;
     setLoading(true);
     try {
-      const schedRes = await fetch(`${BASE}/teams/${id}/schedule`, { signal: ctrl.signal, cache: 'no-store' });
-      if (!schedRes.ok) throw new Error(`HTTP ${schedRes.status}`);
-      const sched = await schedRes.json();
+      // Cache curto compartilhado: o useTeamLineup pede o mesmo /schedule.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sched = await fetchJson<any>(`${BASE}/teams/${id}/schedule`, { signal: ctrl.signal, maxAgeMs: 60_000 });
       /* eslint-disable @typescript-eslint/no-explicit-any */
       const ids: string[] = (sched?.events ?? [])
         .filter((e: any) => e?.competitions?.[0]?.status?.type?.completed)
@@ -165,8 +166,8 @@ export function useTeamStats(slug: string | undefined): TeamStatsState {
       }
       const summaries = await Promise.all(
         ids.map((eid) =>
-          fetch(`${BASE}/summary?event=${eid}`, { signal: ctrl.signal, cache: 'no-store' })
-            .then((r) => (r.ok ? r.json() : null))
+          // Jogo encerrado não muda: cache longo (e o mesmo do useTeamLineup).
+          fetchJson(`${BASE}/summary?event=${eid}`, { signal: ctrl.signal, maxAgeMs: 10 * 60_000 })
             .catch(() => null),
         ),
       );

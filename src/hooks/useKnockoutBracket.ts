@@ -1,6 +1,9 @@
 /**
  * Chaveamento da fase eliminatória — oficial e ao vivo, direto da ESPN.
  *
+ * Os eventos vêm do store compartilhado `useScoreboard` (mesma requisição dos
+ * placares da fase de grupos e da artilharia); aqui só se casa evento ↔ slot.
+ *
  * Por que ESPN: o mesmo scoreboard público que já alimenta os placares ao vivo
  * (CORS aberto, sem chave) JÁ traz os 16 jogos do mata-mata, as seleções
  * conforme vão sendo definidas, placar, vencedor e pênaltis. Assim o quadro se
@@ -14,18 +17,14 @@
  * mantêm o placeholder descritivo do nosso `bracket.ts`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type { BracketTeam } from '../types';
 import { buildLiveScore, type LiveScore } from './useLiveScores';
+import { useScoreboard } from './useScoreboard';
 import { FIXTURE_TO_BRACKET_ID } from '../data/bracket';
 import { FIXTURES } from '../data/matches';
 import { slugForCode } from '../data/teamCodes';
 import { getTeamDetail } from '../data/teams';
-import { isTournamentLive } from '../data/tournament';
-import { ESPN_SEASON_SCOREBOARD } from '../utils/espn';
-
-const POLL_LIVE_MS = 15_000; // com jogo ao vivo
-const POLL_IDLE_MS = 90_000; // sem jogo ao vivo
 
 /** "São Paulo" / "Sao Paulo" → "sao paulo" (a ESPN escreve sem acento). */
 function normCity(city: string): string {
@@ -149,85 +148,12 @@ function parseEspn(json: any, slotIndex: SlotIndex): Record<string, KnockoutMatc
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Índice dos slots do mata-mata (estático). */
+const SLOT_INDEX = buildSlotIndex();
+
 export function useKnockoutBracket(): KnockoutBracketState {
-  const slotIndex = useMemo(() => buildSlotIndex(), []);
-
-  const [byMatchId, setByMatchId] = useState<Record<string, KnockoutMatchData>>({});
-  const [available, setAvailable] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-
-  const fetchBracket = useCallback(async (): Promise<boolean> => {
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setLoading(true);
-    try {
-      // SEM lang=pt: a ESPN localizaria `team.abbreviation` (NED→HOL…) e
-      // quebraria o casamento por código FIFA. Nome/bandeira vêm do data local.
-      const res = await fetch(ESPN_SEASON_SCOREBOARD, { signal: ctrl.signal, cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const parsed = parseEspn(await res.json(), slotIndex);
-      setByMatchId(parsed);
-      setAvailable(true);
-      setLastUpdated(new Date());
-      setError(false);
-      return Object.values(parsed).some((m) => m.isLive);
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') setError(true);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [slotIndex]);
-
-  useEffect(() => {
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
-    let stopped = false;
-    let running = false;
-
-    const schedulePoll = (hasLive: boolean) => {
-      // Fora do período do torneio o quadro não muda → sem polling.
-      if (stopped || !isTournamentLive()) return;
-      if (pollTimer) clearTimeout(pollTimer);
-      pollTimer = setTimeout(() => void tick(), hasLive ? POLL_LIVE_MS : POLL_IDLE_MS);
-    };
-
-    const tick = async () => {
-      if (running) return;
-      if (document.visibilityState !== 'visible') {
-        schedulePoll(false);
-        return;
-      }
-      running = true;
-      let hasLive = false;
-      try {
-        hasLive = await fetchBracket();
-      } finally {
-        running = false;
-        schedulePoll(hasLive);
-      }
-    };
-
-    void (async () => {
-      const hasLive = await fetchBracket();
-      schedulePoll(hasLive);
-    })();
-
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && isTournamentLive()) void tick();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
-    return () => {
-      stopped = true;
-      if (pollTimer) clearTimeout(pollTimer);
-      document.removeEventListener('visibilitychange', onVisible);
-      abortRef.current?.abort();
-    };
-  }, [fetchBracket]);
+  const { events, available, lastUpdated, loading, error } = useScoreboard();
+  const byMatchId = useMemo(() => parseEspn({ events }, SLOT_INDEX), [events]);
 
   const liveCount = useMemo(
     () => Object.values(byMatchId).filter((m) => m.isLive).length,

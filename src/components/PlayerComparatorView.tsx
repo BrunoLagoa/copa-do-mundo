@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { TEAMS_BY_SLUG } from '../data/teams';
 import { generateStats, playerAvatarUrl, positionGradient } from '../utils/playerStats';
 import type { PlayerResult } from '../utils/playerSearch';
+import { Flag } from './Flag';
 
 // ─── Dados derivados (estáticos) ─────────────────────────────────────────────
 
@@ -82,12 +83,12 @@ function SlotSelector({ label, value, onChange }: SlotSelectorProps) {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">{value.player.name}</p>
-            <p className="text-[10px] text-gray-500 dark:text-gray-400">{value.teamFlag} {value.teamName}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400"><Flag emoji={value.teamFlag} /> {value.teamName}</p>
           </div>
           <Link
             to={`/player/${value.teamSlug}/${value.player.number}`}
             state={{ player: value.player, teamSlug: value.teamSlug, teamFlag: value.teamFlag }}
-            className="ml-auto text-[10px] text-green-600 dark:text-green-400 hover:underline shrink-0"
+            className="ml-auto text-xs text-green-600 dark:text-green-400 hover:underline shrink-0"
           >
             Ver perfil
           </Link>
@@ -168,8 +169,8 @@ function ComparisonTable({ a, b }: ComparisonTableProps) {
             </div>
             <div className="text-center">
               <p className="text-sm font-bold text-gray-900 dark:text-gray-100 leading-tight">{pr.player.name}</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">{pr.teamFlag} {pr.teamName}</p>
-              <span className="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide text-white bg-gray-500 dark:bg-gray-600 px-2 py-0.5 rounded-full">
+              <p className="text-xs text-gray-500 dark:text-gray-400"><Flag emoji={pr.teamFlag} /> {pr.teamName}</p>
+              <span className="inline-block mt-1 text-xs font-semibold uppercase tracking-wide text-white bg-gray-500 dark:bg-gray-600 px-2 py-0.5 rounded-full">
                 {pr.player.position}
               </span>
             </div>
@@ -198,7 +199,7 @@ function ComparisonTable({ a, b }: ComparisonTableProps) {
         ))}
       </div>
 
-      <p className="text-[10px] text-gray-400 dark:text-gray-500 text-center px-4 py-3">
+      <p className="text-xs text-gray-500 dark:text-gray-400 text-center px-4 py-3">
         Estatísticas ilustrativas — geradas para fins de demonstração
       </p>
     </div>
@@ -215,7 +216,7 @@ export function PlayerComparatorView() {
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
       <div className="mb-5">
         <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Comparar jogadores</h1>
-        <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
           Selecione dois jogadores para comparar as estatísticas lado a lado
         </p>
       </div>
@@ -236,7 +237,7 @@ export function PlayerComparatorView() {
       {(!playerA || !playerB) && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <span className="text-5xl mb-3">⚔️</span>
-          <p className="text-gray-400 dark:text-gray-500 text-sm">
+          <p className="text-gray-500 dark:text-gray-400 text-sm">
             Selecione os dois jogadores acima para ver a comparação
           </p>
         </div>

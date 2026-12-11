@@ -7,11 +7,9 @@
  *   2. Sem chave/secret → nada exposto, nada pra configurar;
  *   3. Jogo ao vivo de verdade (`state: in` + minuto via `displayClock`).
  *
- * Estratégia de rede:
- *   - 1 fetch da temporada inteira no mount (`?dates=2027`, 64 jogos) → preenche
- *     TODOS os resultados reais e as entradas dos jogos futuros (detalhes).
- *   - durante o torneio, polling adaptativo só do dia de hoje (payload pequeno):
- *     5s com jogo ao vivo, 60s sem. Fora do período não há polling.
+ * Rede: os eventos vêm do store compartilhado `useScoreboard` (uma requisição
+ * para o app inteiro, com polling de 5 s durante jogo ao vivo). Este hook só
+ * casa os eventos com os fixtures locais.
  *
  * Casamento jogo-da-ESPN ↔ fixture local (M1…M48): pelo id do evento ESPN
  * gravado em cada fixture (`espnId`); se a ESPN recriar o evento, cai no par de
@@ -19,14 +17,10 @@
  * mata-mata vem do `useKnockoutBracket`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { FIXTURES } from '../data/matches';
 import { codeForSlug } from '../data/teamCodes';
-import { isTournamentLive, todayBRT } from '../data/tournament';
-import { ESPN_SEASON_SCOREBOARD, ESPN_SITE } from '../utils/espn';
-
-const POLL_LIVE_MS = 5_000;   // com jogo ao vivo
-const POLL_IDLE_MS = 60_000;  // sem jogo ao vivo
+import { useScoreboard } from './useScoreboard';
 
 /** Estatísticas de um time num jogo (vindas da ESPN, podem faltar). */
 export interface TeamStats {
@@ -124,11 +118,6 @@ function buildFixtureIndex(): FixtureIndex {
 function brtDate(utcISO: string): string {
   const t = new Date(utcISO).getTime();
   return new Date(t - 3 * 3600_000).toISOString().slice(0, 10);
-}
-
-/** "20270624" para hoje em BRT (usado no polling do dia). */
-function todayBRTParam(): string {
-  return todayBRT().replace(/-/g, '');
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -255,95 +244,12 @@ function parseEspn(json: any, index: FixtureIndex): Record<string, LiveScore> {
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+/** Índice dos fixtures da fase de grupos (estático: os dados locais não mudam em runtime). */
+const FIXTURE_INDEX = buildFixtureIndex();
+
 export function useLiveScores(): LiveScoresState {
-  const fixtureIndex = useMemo(() => buildFixtureIndex(), []);
-
-  const [scores, setScores] = useState<Record<string, LiveScore>>({});
-  const [available, setAvailable] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const abortRef = useRef<AbortController | null>(null);
-
-  const fetchScores = useCallback(
-    async (url: string, merge: boolean): Promise<boolean> => {
-      abortRef.current?.abort();
-      const ctrl = new AbortController();
-      abortRef.current = ctrl;
-      setLoading(true);
-      try {
-        // SEM lang=pt: a ESPN localiza `team.abbreviation` (NED→HOL, GER→ALE) e
-        // quebraria o casamento por código FIFA. O texto exibido é todo local.
-        const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const parsed = parseEspn(await res.json(), fixtureIndex);
-
-        setScores((prev) => (merge ? { ...prev, ...parsed } : parsed));
-        setAvailable(true);
-        setLastUpdated(new Date());
-        setError(false);
-        return Object.values(parsed).some((s) => s.isLive);
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') setError(true);
-        return false;
-      } finally {
-        setLoading(false);
-      }
-    },
-    [fixtureIndex],
-  );
-
-  useEffect(() => {
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
-    let stopped = false;  // após o cleanup, não reagenda nada
-    let running = false;  // evita ticks concorrentes (refocus durante um fetch)
-
-    // Reprograma o próximo tick. Sempre limpa o anterior, então nunca há dois
-    // timers vivos — é o que prendia o ciclo no intervalo lento.
-    const schedulePoll = (hasLive: boolean) => {
-      // Fora do período do torneio não há placar mudando → sem polling.
-      if (stopped || !isTournamentLive()) return;
-      if (pollTimer) clearTimeout(pollTimer);
-      pollTimer = setTimeout(() => void tick(), hasLive ? POLL_LIVE_MS : POLL_IDLE_MS);
-    };
-
-    const tick = async () => {
-      if (running) return;
-      // aba oculta: não busca, só reagenda devagar até voltar a ficar visível.
-      if (document.visibilityState !== 'visible') {
-        schedulePoll(false);
-        return;
-      }
-      running = true;
-      let hasLive = false;
-      try {
-        hasLive = await fetchScores(`${ESPN_SITE}/scoreboard?dates=${todayBRTParam()}`, true);
-      } finally {
-        running = false;
-        schedulePoll(hasLive);
-      }
-    };
-
-    // Carga inicial: temporada inteira (preenche todos os resultados) e JÁ decide
-    // a cadência do polling pelo resultado — sem esperar um ciclo ocioso de 60s.
-    void (async () => {
-      const hasLive = await fetchScores(ESPN_SEASON_SCOREBOARD, false);
-      schedulePoll(hasLive);
-    })();
-
-    // Ao voltar para a aba, atualiza na hora (o tick já reagenda na cadência certa).
-    const onVisible = () => {
-      if (document.visibilityState === 'visible' && isTournamentLive()) void tick();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
-    return () => {
-      stopped = true;
-      if (pollTimer) clearTimeout(pollTimer);
-      document.removeEventListener('visibilitychange', onVisible);
-      abortRef.current?.abort();
-    };
-  }, [fetchScores]);
+  const { events, available, lastUpdated, loading, error } = useScoreboard();
+  const scores = useMemo(() => parseEspn({ events }, FIXTURE_INDEX), [events]);
 
   const getLive = useCallback(
     (matchId: string): LiveScore | null => {
@@ -363,5 +269,8 @@ export function useLiveScores(): LiveScoresState {
     [scores],
   );
 
-  return { available, getLive, getEntry, lastUpdated, liveCount, loading, error };
+  return useMemo(
+    () => ({ available, getLive, getEntry, lastUpdated, liveCount, loading, error }),
+    [available, getLive, getEntry, lastUpdated, liveCount, loading, error],
+  );
 }

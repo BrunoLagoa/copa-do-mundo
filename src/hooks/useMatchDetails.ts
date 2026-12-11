@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ESPN_SITE, withEspnLang } from '../utils/espn';
+import { fetchJson } from '../utils/fetchJson';
 import { translateCommentary } from '../utils/translateCommentary';
 import { slugForCode } from '../data/teamCodes';
 import { ESPN_ID_BY_CODE } from '../data/espnTeams';
@@ -631,12 +632,11 @@ export function useMatchDetails(
       abortRef.current = ctrl;
       setLoading(true);
       try {
-        const res = await fetch(withEspnLang(`${SUMMARY_BASE}?event=${eventId}`), {
+        // Ao vivo: só deduplica pedidos simultâneos; fora dele, reaproveita por 5 min.
+        const json = await fetchJson(withEspnLang(`${SUMMARY_BASE}?event=${eventId}`), {
           signal: ctrl.signal,
-          cache: 'no-store',
+          maxAgeMs: live ? 0 : 5 * 60_000,
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
         if (!cancelled) {
           setTimeline(parseSummary(json, homeId, awayId));
           setShots(parseShots(json, homeId, awayId));
