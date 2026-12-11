@@ -12,8 +12,9 @@ import type { Fixture } from '../types';
 import { DEFINED_TEAMS, type TeamRef } from './groups';
 import { FIXTURES } from './matches';
 import { TOURNAMENT } from './tournament';
-import { fullDate } from '../utils/dates';
+import { dayMonthLong, fullDate } from '../utils/dates';
 import { fixtureByNumber, matchNumber, matchPath, matchStageLabel } from '../utils/matchDate';
+import { PHASE_SHORT, VENUES, venueBySlug, venuePath, type Venue } from '../utils/venues';
 
 export interface RouteMeta {
   title: string;
@@ -55,7 +56,23 @@ export const STATIC_ROUTE_META: Record<string, RouteMeta> = {
     title: `Artilharia · ${SITE}`,
     description: `Artilharia e gols da ${SITE}, atualizados ao vivo.`,
   },
+  '/sedes': {
+    title: `Sedes e estádios · ${SITE}`,
+    description: `As ${VENUES.length} cidades e estádios da ${SITE}, com os jogos, as fases e as datas de cada sede.`,
+  },
+  '/historia': {
+    title: `História das Copas femininas · ${SITE}`,
+    description: 'Todas as campeãs e finais da Copa do Mundo Feminina desde 1991, as artilheiras e a campanha do Brasil em cada edição.',
+  },
 };
+
+function venueMeta(v: Venue): RouteMeta {
+  const phases = v.phases.map((p) => PHASE_SHORT[p].toLowerCase()).join(', ');
+  return {
+    title: `${v.stadium}, ${v.city} · ${SITE}`,
+    description: `${v.stadium}, em ${v.city}: ${v.fixtures.length} jogos da ${SITE} (${phases}), de ${dayMonthLong(v.firstDate)} a ${dayMonthLong(v.lastDate)}.`,
+  };
+}
 
 const TEAM_BY_SLUG = new Map(DEFINED_TEAMS.map((t) => [t.slug, t]));
 
@@ -111,6 +128,11 @@ export function routeMeta(pathname: string): RouteMeta {
   if (path === '/classificacao') return STATIC_ROUTE_META['/grupos'];
   const fixed = STATIC_ROUTE_META[path];
   if (fixed) return fixed;
+  const venue = /^\/sedes\/([^/]+)$/.exec(path);
+  if (venue) {
+    const v = venueBySlug(venue[1]);
+    if (v) return venueMeta(v);
+  }
   const match = /^\/jogo\/(\d+)$/.exec(path);
   if (match) {
     const f = fixtureByNumber(Number(match[1]));
@@ -136,10 +158,11 @@ export function prerenderRoutes(): string[] {
     '/classificacao',
     ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`),
     ...FIXTURES.map(matchPath),
+    ...VENUES.map(venuePath),
   ];
 }
 
 /** Rotas listadas no sitemap (sem redirecionamentos). */
 export function sitemapRoutes(): string[] {
-  return ['/', ...Object.keys(STATIC_ROUTE_META), ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`), ...FIXTURES.map(matchPath)];
+  return ['/', ...Object.keys(STATIC_ROUTE_META), ...DEFINED_TEAMS.map((t) => `/team/${t.slug}`), ...FIXTURES.map(matchPath), ...VENUES.map(venuePath)];
 }

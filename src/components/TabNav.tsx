@@ -43,6 +43,8 @@ function useFavoriteDest(): Dest & { chosen: boolean } {
 const SECONDARY: Dest[] = [
   { to: '/noticias', label: 'Notícias' },
   { to: '/destaques', label: 'Artilharia' },
+  { to: '/sedes', label: 'Sedes' },
+  { to: '/historia', label: 'História' },
   { to: '/busca', label: 'Busca', squads: true },
   { to: '/comparar', label: 'Comparar', squads: true },
   { to: '/minha-selecao', label: 'Minha Seleção', squads: true },

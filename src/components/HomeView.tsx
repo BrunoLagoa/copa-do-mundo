@@ -12,7 +12,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Star, Trophy } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, History, MapPin, Star, Trophy } from 'lucide-react';
 import type { Fixture, GroupId, MatchPhase } from '../types';
 import { FIXTURES } from '../data/matches';
 import { GROUPS, DEFINED_TEAMS } from '../data/groups';
@@ -29,6 +29,7 @@ import { CalendarSubscribe } from './CalendarSubscribe';
 import { GroupCard } from './GroupCard';
 import { MatchRow } from './MatchRow';
 import { PathToFinal } from './PathToFinal';
+import { VENUES } from '../utils/venues';
 import { Flag } from './Flag';
 import { dayMonthName, timeAgo, weekdayDayMonth } from '../utils/dates';
 
@@ -436,6 +437,33 @@ function PhaseTimeline({ today }: { today: string }) {
 
 // ─── Agenda e notícias ───────────────────────────────────────────────────────
 
+/** Atalhos para o conteúdo que não muda com os jogos: sedes e história. */
+function ExploreCard() {
+  const items = [
+    { to: '/sedes', icon: MapPin, title: `As ${VENUES.length} sedes`, text: 'Cidades, estádios e os jogos de cada uma' },
+    { to: '/historia', icon: History, title: 'História da Copa', text: 'Campeãs, finais, artilheiras e o Brasil desde 1991' },
+  ];
+  return (
+    <section aria-labelledby="conheca">
+      <SectionTitle id="conheca">Conheça a Copa</SectionTitle>
+      <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+        {items.map(({ to, icon: Icon, title, text }) => (
+          <li key={to}>
+            <Link to={to} className="flex items-center gap-3 px-3 py-3 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-500 dark:hover:bg-gray-700/50">
+              <Icon size={18} className="shrink-0 text-green-600 dark:text-green-400" aria-hidden />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</span>
+                <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{text}</span>
+              </span>
+              <ChevronRight size={16} className="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function AgendaCard() {
   return (
     <section aria-labelledby="agenda" className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
@@ -526,6 +554,7 @@ export function HomeView() {
         <aside className="space-y-8" aria-label="Calendário, agenda e notícias">
           <PhaseTimeline today={today} />
           {stage !== 'post' && <AgendaCard />}
+          <ExploreCard />
           <NewsSection />
         </aside>
       </div>

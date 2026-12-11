@@ -21,7 +21,7 @@ npm run preview    # serve o build de dist/
 ```
 
 - Use **npm** (o CI roda `npm ci` com Node 24); o `pnpm-lock.yaml` existe e é mantido em dia (`pnpm install --lockfile-only`), mas não é o lockfile usado no deploy.
-- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento, o link compartilhável, as datas e as rotas/dados estruturados das páginas de jogo. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
+- **Testes:** Vitest só para a lógica pura, sem DOM (`src/utils/*.test.ts`): desempate e tabela do simulador, chaveamento, o link compartilhável, as datas, as rotas/dados estruturados das páginas de jogo, as sedes e a coerência do histórico. Para validar, rode `npm run build && npm run lint && npm test` (os três precisam passar limpos) e confira no browser.
 - `tsconfig.app.json` liga `noUnusedLocals`, `noUnusedParameters`, `verbatimModuleSyntax` (importe tipos com `import type`) e `erasableSyntaxOnly` (sem `enum`, `namespace` nem parameter properties).
 - O ESLint aplica `react-hooks/purity`: nada de `Date.now()` direto no render. Use helpers como `todayBRT()`.
 - Os scripts em `scripts/*.mjs` (`npm run fetch-avatars`, `node scripts/fetch-espn-avatars.mjs`) **geram** `src/data/playerPhotos.ts` e `src/data/playerPhotosEspn.ts`. Hoje os dois estão vazios, à espera das convocações. Não edite à mão.
@@ -100,6 +100,9 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
   - durante: jogos de hoje com os ao vivo no topo (ou o próximo dia de jogos), "desde a sua última visita" (`…:last-visit:v1`) e a favorita;
   - depois: a final e a campeã.
   - Só compõe stores que já existem. O estado de qualquer jogo, de grupos ou de mata-mata, vem de `useResolvedFixtures`.
+- **Sedes (`/sedes`, `/sedes/:slug`, `VenuesView`):** as 8 cidades, derivadas só de `FIXTURES` por `utils/venues.ts` (`VENUES`, `venueBySlug`, `venuePath`, `venueSlugOf`, `groupTeamsAt`). O slug é `toSlug(cidade)`. Capacidade e outros fatos de estádio só entram com fonte oficial citada. A ficha da página do jogo liga o estádio à sede.
+- **História (`/historia`, `HistoryView`):** finais, pódio, Chuteira de Ouro e a campanha do Brasil de 1991 a 2023 ficam em `data/history.ts`, conferidos nas fontes de `HISTORY_SOURCES`. Não acrescente dado sem fonte. Os títulos por seleção são derivados das finais (`titlesByTeam`), e os testes cruzam o pódio com a campanha do Brasil e os totais. Quando a Copa de 2027 terminar, acrescente a edição.
+- O Início tem o card "Conheça a Copa", com atalhos para Sedes e História.
 - **Agendas assináveis:** o plugin `agendaFiles` (`vite.config.ts`) gera `agenda/copa.ics` e `agenda/<slug>.ics` (fase de grupos de cada seleção) com `agendaFeeds()` (`utils/calendar.ts`). No `npm run dev`, um middleware serve os mesmos arquivos.
   - `CalendarSubscribe` oferece Google (`calendar/render?cid=webcal://…`, não documentado), `webcal://` (Apple), copiar o link (Outlook e outros) e uma cópia avulsa.
   - Os UIDs são estáveis (`M1@copa2027f`): preencher `time` em `matches.ts` e publicar atualiza a agenda de quem assinou.
@@ -121,6 +124,7 @@ Todas as datas e horários locais estão fixos em **BRT (UTC-3)**. Use `todayBRT
 - Painel do jogo: `MatchDetailsPanel` (estatísticas, ficha, classificação), `MatchTimeline` (lances), `MatchExtras` (escalações, narração, últimos jogos, vídeos, notícias) e `utils/matchEvents.ts`.
 - `/jogos`: `GamesView` (seções e filtros) e `GameCard` (card do jogo, sem a data, que fica no título do dia).
 - `PastGameRow` é a linha única de jogo anterior (V/E/D, casa/fora), usada no painel e na análise do confronto.
+- Em listas com `grid-cols-subgrid` em que a linha tem recuo lateral (`px-*`), as colunas das pontas precisam ser `auto`. O recuo entra nelas, e com largura fixa o conteúdo vaza.
 - Arquivos `.tsx` exportam só componentes (regra `react-refresh/only-export-components`). Constantes e funções compartilhadas vão para `utils/` ou `data/`.
 
 ### Estado do cliente

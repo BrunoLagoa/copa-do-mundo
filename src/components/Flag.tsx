@@ -1,6 +1,6 @@
 import {
   AR, AT, AU, BR, CA, CM, CN, CO, DE, DK, DZ, ES, FR, GB_ENG, GH, HT, IE, IS, IT, JM, JP,
-  KP, KR, MA, MW, MX, NL, NO, NZ, PH, SE, SV, US, VE, ZA,
+  KP, KR, MA, MW, MX, NG, NL, NO, NZ, PH, SE, SV, US, VE, ZA,
 } from 'country-flag-icons/react/3x2';
 import type { ComponentType, SVGAttributes } from 'react';
 import { flagCode } from '../utils/flagCode';
@@ -24,7 +24,7 @@ type FlagSvg = ComponentType<SVGAttributes<SVGElement> & { title?: string }>;
 
 const FLAGS: Record<string, FlagSvg> = {
   AR, AT, AU, BR, CA, CM, CN, CO, DE, DK, DZ, ES, FR, 'GB-ENG': GB_ENG, GH, HT, IE, IS, IT, JM, JP,
-  KP, KR, MA, MW, MX, NL, NO, NZ, PH, SE, SV, US, VE, ZA,
+  KP, KR, MA, MW, MX, NG, NL, NO, NZ, PH, SE, SV, US, VE, ZA,
 };
 
 const WHITE_FLAG = '🏳️';

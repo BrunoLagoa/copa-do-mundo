@@ -21,6 +21,9 @@ const RankingsView = lazy(() => import('./components/RankingsView').then((m) => 
 const PlayerComparatorView = lazy(() => import('./components/PlayerComparatorView').then((m) => ({ default: m.PlayerComparatorView })));
 const MyTeamView = lazy(() => import('./components/MyTeamView').then((m) => ({ default: m.MyTeamView })));
 const MatchPage = lazy(() => import('./components/MatchPage').then((m) => ({ default: m.MatchPage })));
+const VenuesView = lazy(() => import('./components/VenuesView').then((m) => ({ default: m.VenuesView })));
+const VenuePage = lazy(() => import('./components/VenuesView').then((m) => ({ default: m.VenuePage })));
+const HistoryView = lazy(() => import('./components/HistoryView').then((m) => ({ default: m.HistoryView })));
 const NewsView = lazy(() => import('./components/NewsView').then((m) => ({ default: m.NewsView })));
 
 function RouteFallback() {
@@ -118,6 +121,9 @@ function AppRoutes() {
             <Route path="/knockout" element={<KnockoutView />} />
             <Route path="/jogos" element={<GamesView />} />
             <Route path="/jogo/:numero" element={<MatchPage />} />
+            <Route path="/sedes" element={<VenuesView />} />
+            <Route path="/sedes/:slug" element={<VenuePage />} />
+            <Route path="/historia" element={<HistoryView />} />
             <Route path="/noticias" element={<NewsView />} />
             <Route path="/busca" element={HAS_SQUADS ? <PlayerSearchView /> : <SquadsPending />} />
             <Route path="/destaques" element={<RankingsView />} />
